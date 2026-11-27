@@ -4,6 +4,7 @@
 #define LOONGLINT_SCANNEDREGION_HPP
 
 #include "loonglint/DisassemblerTarget.hpp"
+#include "loonglint/ImmEngine/ImmEngine.hpp"
 #include "loonglint/RuleManager.hpp"
 
 #include "llvm/ADT/ArrayRef.h"
@@ -38,6 +39,8 @@ class ScannedRegion {
     void forEachGap(GapHandler HandleGap) const;
 
   private:
+    friend class ImmEngine;
+
     ScannedRegion(const DisassemblerTarget &DT, llvm::ArrayRef<uint8_t> Bytes, uint64_t Address,
                   size_t CellCount, uint64_t TrailingBytes);
 

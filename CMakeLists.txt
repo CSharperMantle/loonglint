@@ -53,6 +53,8 @@ set(LOONGLINT_ENGINE_SOURCES
   src/ArchSpec.cpp
   src/DisassemblerTarget.cpp
   src/FunctionSymbols.cpp
+  src/ImmEngine/ImmEngine.cpp
+  src/ImmEngine/ImmSema.cpp
   src/InstDiff.cpp
   src/Rule.cpp
   src/RuleFilter.cpp

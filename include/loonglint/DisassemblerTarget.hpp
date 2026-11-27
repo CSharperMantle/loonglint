@@ -3,6 +3,9 @@
 #ifndef LOONGLINT_DISASSEMBLERTARGET_HPP
 #define LOONGLINT_DISASSEMBLERTARGET_HPP
 
+#include "loonglint/ImmEngine/ImmEngine.hpp"
+#include "loonglint/ImmEngine/ImmSema.hpp"
+
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/MC/MCAsmInfo.h"
 #include "llvm/MC/MCContext.h"
@@ -49,6 +52,7 @@ class DisassemblerTarget {
     friend class ScannedRegion;
     friend class RuleManager;
     friend class Rule;
+    friend class ImmEngine;
 
     explicit DisassemblerTarget(const ArchSpec &AS) : AS(AS) {}
 
@@ -64,6 +68,7 @@ class DisassemblerTarget {
     std::unique_ptr<llvm::MCInstrAnalysis> MIA;
     std::unique_ptr<llvm::MCInstPrinter> InstPrinter;
     std::unique_ptr<llvm::MCDisassembler> Disasm;
+    std::unique_ptr<ImmSema> IS;
 };
 
 } // namespace loonglint
