@@ -16,6 +16,8 @@
 
 namespace loonglint {
 
+class ImmEngine;
+
 class Rule {
   public:
     class Context {
@@ -23,8 +25,10 @@ class Rule {
         const llvm::MCInstrAnalysis &MIA;
         const llvm::MCInstrInfo &MII;
         const llvm::MCRegisterInfo &MRI;
+        const ImmEngine &IE;
 
-        explicit Context(const DisassemblerTarget &DT) : MIA(*DT.MIA), MII(*DT.MII), MRI(*DT.MRI) {}
+        Context(const DisassemblerTarget &DT, const ImmEngine &IE)
+            : MIA(*DT.MIA), MII(*DT.MII), MRI(*DT.MRI), IE(IE) {}
     };
 
     struct Match {

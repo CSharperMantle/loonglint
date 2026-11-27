@@ -3,6 +3,7 @@
 #ifndef LOONGLINT_ARCHSPEC_HPP
 #define LOONGLINT_ARCHSPEC_HPP
 
+#include "loonglint/ImmEngine/ImmSema.hpp"
 #include "loonglint/Rule.hpp"
 
 #include "llvm/ADT/SmallVector.h"
@@ -47,6 +48,7 @@ class ArchSpec {
     virtual uint16_t getELFMachine() const = 0;
     virtual MCSubtarget getMCSubtarget() const = 0;
     virtual llvm::SmallVector<std::unique_ptr<Rule>, 0> createRules() const = 0;
+    virtual std::unique_ptr<ImmSema> createImmSema() const = 0;
 };
 
 } // namespace loonglint

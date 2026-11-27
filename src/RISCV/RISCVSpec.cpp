@@ -2,6 +2,7 @@
 
 #include "loonglint/RISCV/RISCVSpec.hpp"
 
+#include "loonglint/RISCV/RISCVImmSema.hpp"
 #include "loonglint/Rules/RISCV/AddiPairRule.hpp"
 #include "loonglint/Rules/RISCV/AddressLoadRule.hpp"
 #include "loonglint/Rules/RISCV/AndNotRule.hpp"
@@ -142,6 +143,10 @@ SmallVector<std::unique_ptr<Rule>, 0> RISCVSpec::createRules() const {
     Rules.emplace_back(std::make_unique<RISCV::DegenerateBranchRule>());
     Rules.emplace_back(std::make_unique<RISCV::PCBranchRule>());
     return Rules;
+}
+
+std::unique_ptr<ImmSema> RISCVSpec::createImmSema() const {
+    return std::make_unique<RISCVImmSema>();
 }
 
 void queryArchSpec(std::unique_ptr<ArchSpec> &AS, const ArchQuery &AQ) {

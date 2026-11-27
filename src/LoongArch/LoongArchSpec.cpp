@@ -2,6 +2,7 @@
 
 #include "loonglint/LoongArch/LoongArchSpec.hpp"
 
+#include "loonglint/LoongArch/LoongArchImmSema.hpp"
 #include "loonglint/Rules/LoongArch/AddiPairRule.hpp"
 #include "loonglint/Rules/LoongArch/AddressLoadRule.hpp"
 #include "loonglint/Rules/LoongArch/AndNotRule.hpp"
@@ -98,6 +99,10 @@ SmallVector<std::unique_ptr<Rule>, 0> LoongArchSpec::createRules() const {
     Rules.emplace_back(std::make_unique<LoongArch::ForeignZeroingIdiomRule>());
     Rules.emplace_back(std::make_unique<LoongArch::ZeroConsumerRule>());
     return Rules;
+}
+
+std::unique_ptr<ImmSema> LoongArchSpec::createImmSema() const {
+    return std::make_unique<LoongArchImmSema>();
 }
 
 void queryArchSpec(std::unique_ptr<ArchSpec> &AS, const ArchQuery &AQ) {

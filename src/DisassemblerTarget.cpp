@@ -63,6 +63,10 @@ Expected<DisassemblerTarget> DisassemblerTarget::create(const ArchSpec &AS) {
     if (!DT.Disasm)
         return createStringError("cannot initialize MCDisassembler");
 
+    DT.IS = AS.createImmSema();
+    if (!DT.IS)
+        return createStringError("cannot initialize ImmSema");
+
     return DT;
 }
 

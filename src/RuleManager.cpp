@@ -3,6 +3,7 @@
 #include "loonglint/RuleManager.hpp"
 
 #include "loonglint/ArchSpec.hpp"
+#include "loonglint/ImmEngine/ImmEngine.hpp"
 
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/Support/Debug.h"
@@ -32,8 +33,9 @@ unsigned RuleManager::getMaxInstCount() const {
     });
 }
 
-uint64_t RuleManager::runWindow(ArrayRef<Instruction> Window, FindingHandler HandleFinding) const {
-    const Rule::Context Ctx(DT);
+uint64_t RuleManager::runWindow(ArrayRef<Instruction> Window, FindingHandler HandleFinding,
+                                const ImmEngine &IE) const {
+    const Rule::Context Ctx(DT, IE);
     uint64_t FindingCount = 0;
     for (const auto &R : getRules()) {
         const unsigned InstructionCount = R.getInstructionCount();

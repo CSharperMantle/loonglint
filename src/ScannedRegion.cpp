@@ -2,6 +2,8 @@
 
 #include "loonglint/ScannedRegion.hpp"
 
+#include "loonglint/ImmEngine/ImmEngine.hpp"
+
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/MC/MCInstrAnalysis.h"
 #include "llvm/Support/Error.h"
@@ -113,6 +115,9 @@ Expected<uint64_t> ScannedRegion::runRules(const RuleManager &Manager,
     if (MaxInstCount == 0)
         return 0;
 
+    const unsigned MaxCellsPerInst = DT.MAI->getMaxInstLength(DT.MSTI.get()) / DT.getCellSize();
+    const ImmEngine IE(*this, *DT.IS, Manager.getMaxInstCount() * MaxCellsPerInst);
+
     SmallVector<Instruction> Window;
     Window.reserve(MaxInstCount);
 
@@ -154,7 +159,7 @@ Expected<uint64_t> ScannedRegion::runRules(const RuleManager &Manager,
                Window.front().Address == Address + StartCell * DT.getCellSize() &&
                "bounded instruction window lost synchronization");
 
-        FindingCount += Manager.runWindow(Window, HandleFinding);
+        FindingCount += Manager.runWindow(Window, HandleFinding, IE);
 
         Window.erase(Window.begin());
     }

@@ -16,6 +16,8 @@
 
 namespace loonglint {
 
+class ImmEngine;
+
 struct Finding {
     const Rule &MatchedRule;
     llvm::ArrayRef<Instruction> Instructions;
@@ -34,7 +36,8 @@ class RuleManager final {
 
     unsigned getMaxInstCount() const;
 
-    uint64_t runWindow(llvm::ArrayRef<Instruction> Window, FindingHandler HandleFinding) const;
+    uint64_t runWindow(llvm::ArrayRef<Instruction> Window, FindingHandler HandleFinding,
+                       const ImmEngine &IE) const;
 
   private:
     void registerRule(std::unique_ptr<Rule> NewRule);

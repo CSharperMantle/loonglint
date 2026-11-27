@@ -63,6 +63,7 @@ set(LOONGLINT_ENGINE_SOURCES
 )
 
 set(LOONGLINT_LOONGARCH_SOURCES
+  src/LoongArch/LoongArchImmSema.cpp
   src/LoongArch/LoongArchInstr.cpp
   src/LoongArch/LoongArchSpec.cpp
   src/Rules/LoongArch/AddiPairRule.cpp
@@ -95,6 +96,7 @@ set(LOONGLINT_LOONGARCH_SOURCES
   src/Rules/LoongArch/ZeroExtendRule.cpp
 )
 set(LOONGLINT_RISCV_SOURCES
+  src/RISCV/RISCVImmSema.cpp
   src/RISCV/RISCVInstr.cpp
   src/RISCV/RISCVSpec.cpp
   src/Rules/RISCV/AddiPairRule.cpp
