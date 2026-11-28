@@ -4,6 +4,9 @@
 #define LOONGLINT_RISCV_RISCVIMMSEMA_HPP
 
 #include "loonglint/ImmEngine/ImmSema.hpp"
+#include "loonglint/RISCV/RISCVSpec.hpp"
+
+#include "llvm/MC/MCInstrInfo.h"
 
 #include <optional>
 
@@ -11,6 +14,7 @@ namespace loonglint::RISCV {
 
 class RISCVImmSema final : public ImmSema {
   public:
+    RISCVImmSema(const RISCVSpec &Spec, const llvm::MCInstrInfo &MII);
     std::optional<llvm::KnownBits> getIntrinsicValue(llvm::MCRegister Reg) const override;
     void getWrittenRegisters(const llvm::MCInst &Inst,
                              llvm::SmallVectorImpl<llvm::MCRegister> &Out) const override;

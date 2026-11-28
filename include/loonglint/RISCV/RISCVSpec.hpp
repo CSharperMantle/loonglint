@@ -30,7 +30,7 @@ class RISCVSpec final : public ArchSpec {
     uint16_t getELFMachine() const override;
     MCSubtarget getMCSubtarget() const override;
     llvm::SmallVector<std::unique_ptr<Rule>, 0> createRules() const override;
-    std::unique_ptr<ImmSema> createImmSema() const override;
+    std::unique_ptr<ImmSema> createImmSema(const llvm::MCInstrInfo &MII) const override;
 
     bool isRV64() const {
         return XLen == 64;

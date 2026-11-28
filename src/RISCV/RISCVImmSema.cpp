@@ -15,6 +15,8 @@ namespace loonglint::RISCV {
 
 namespace RISCV = ::llvm::RISCV;
 
+RISCVImmSema::RISCVImmSema(const RISCVSpec &, const llvm::MCInstrInfo &) {}
+
 std::optional<KnownBits> RISCVImmSema::getIntrinsicValue(MCRegister Reg) const {
     if (Reg == RISCV::X0)
         return KnownBits::makeConstant(APInt(64, 0));

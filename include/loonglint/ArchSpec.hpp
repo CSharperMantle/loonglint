@@ -8,6 +8,8 @@
 
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringRef.h"
+#include "llvm/MC/MCInstrInfo.h"
+#include "llvm/MC/MCRegisterInfo.h"
 #include "llvm/TargetParser/SubtargetFeature.h"
 #include "llvm/TargetParser/Triple.h"
 
@@ -48,7 +50,7 @@ class ArchSpec {
     virtual uint16_t getELFMachine() const = 0;
     virtual MCSubtarget getMCSubtarget() const = 0;
     virtual llvm::SmallVector<std::unique_ptr<Rule>, 0> createRules() const = 0;
-    virtual std::unique_ptr<ImmSema> createImmSema() const = 0;
+    virtual std::unique_ptr<ImmSema> createImmSema(const llvm::MCInstrInfo &MII) const = 0;
 };
 
 } // namespace loonglint
