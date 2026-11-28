@@ -2,13 +2,12 @@
 
 #include "loonglint/Rules/LoongArch/ZeroConsumerRule.hpp"
 
-#include "loonglint/LoongArch/LoongArchInstr.hpp"
-
 #include "MCTargetDesc/LoongArchMCTargetDesc.h"
 
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/MC/MCRegisterInfo.h"
+#include "llvm/Support/KnownBits.h"
 
 #include <cassert>
 
@@ -61,16 +60,13 @@ std::optional<Rule::Match> ZeroConsumerRule::match(ArrayRef<Instruction> Instruc
                                                    const Context &Ctx) const {
     assert(Instructions.size() == 2 && "integer/zero-consumer requires two instructions");
 
-    const MCInst &F = Instructions[0].Inst;
-    const MCInst &S = Instructions[1].Inst;
+    const Instruction &I0 = Instructions[0];
+    const Instruction &I1 = Instructions[1];
+    const MCInst &S = I1.Inst;
 
-    const std::optional<MCRegister> ZeroRd = matchZeroWrite(F);
-    if (!ZeroRd || *ZeroRd == LoongArch::R0)
+    if (is_contained(OpcodeBlacklist, S.getOpcode())) {
         return std::nullopt;
-    const MCRegister Rd = *ZeroRd;
-
-    if (is_contained(OpcodeBlacklist, S.getOpcode()))
-        return std::nullopt;
+    }
 
     const MCInstrDesc &MID = Ctx.MII.get(S.getOpcode());
 
@@ -82,8 +78,8 @@ std::optional<Rule::Match> ZeroConsumerRule::match(ArrayRef<Instruction> Instruc
         if (Idx < MID.getNumDefs())
             continue;
         MCOperand &Op = Swapped.getOperand(Idx);
-        // ...if it equals Rd...
-        if (!Op.isReg() || Op.getReg() != Rd)
+        // ...that reads a GPR other than $zero...
+        if (!Op.isReg() || Op.getReg() == LoongArch::R0)
             continue;
         // ...and is not tied to any defs...
         const int Tied = MID.getOperandConstraint(Idx, MCOI::TIED_TO);
@@ -93,7 +89,11 @@ std::optional<Rule::Match> ZeroConsumerRule::match(ArrayRef<Instruction> Instruc
         // ...and its slot can house the zero register...
         if (!Ctx.MRI.getRegClass(MOI.RegClass).contains(LoongArch::R0))
             continue;
-        // ...then plug it in.
+        // ...and if the span-local value after executing in is 0...
+        const KnownBits Value = Ctx.IE.queryAfter(Op.getReg(), I0.Address);
+        if (!Value.isConstant() || !Value.getConstant().isZero())
+            continue;
+        // ...then plug $zero in.
         Op.setReg(LoongArch::R0);
         Changed = true;
     }
@@ -101,7 +101,7 @@ std::optional<Rule::Match> ZeroConsumerRule::match(ArrayRef<Instruction> Instruc
         return std::nullopt;
 
     Rule::Match Result;
-    Result.Replacement.emplace_back(F);
+    Result.Replacement.emplace_back(I0.Inst);
     Result.Replacement.emplace_back(Swapped);
     return Result;
 }

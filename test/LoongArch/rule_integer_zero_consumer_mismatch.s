@@ -25,3 +25,19 @@ _start:
   addi.d $t0, $t0, 1
   b 1b
 2:
+  ## ImmEngine features
+  ori $t7, $zero, 0
+  addi.w $t7, $zero, 1
+  st.w $t7, $t1, 12
+  ori $t6, $zero, 0
+  .word 0xdeadbeef
+  st.w $t6, $t1, 16
+  ori $t5, $zero, 0
+1:
+  add.w $a5, $t5, $a6
+  b 1b
+  ori $t4, $zero, 0
+  beq $a6, $a7, 8
+  nop
+  nop
+  st.w $t4, $t1, 20

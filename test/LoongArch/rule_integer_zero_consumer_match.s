@@ -5,8 +5,8 @@
 # RUN: ld.lld --entry=_start %t.o -o %t.exe
 # RUN: not loonglint --filter '^loongarch:integer/zero-consumer$' %t.exe | FileCheck %s
 
-# CHECK: 10 finding(s)
-# CHECK: 10 loongarch:integer/zero-consumer
+# CHECK: 13 finding(s)
+# CHECK: 13 loongarch:integer/zero-consumer
 
 .text
 .globl _start
@@ -31,3 +31,14 @@ _start:
   sc.w $a5, $t4, 0
   ori $t8, $zero, 0
   add.d $t8, $t8, $a1
+  ## ImmEngine features
+  ori $t2, $zero, 0
+  add.w $a6, $a6, $a7
+  st.w $t2, $a0, 4
+  ori $t3, $zero, 0
+  ori $t8, $zero, 0
+  add.d $t3, $t8, $t3
+  xor $t4, $a6, $a6
+  add.w $a6, $a6, $a7
+  xor $t4, $a6, $a6
+  st.w $t4, $a0, 8
