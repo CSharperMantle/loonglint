@@ -5,6 +5,7 @@
 
 #include "loonglint/ImmEngine/ImmSema.hpp"
 #include "loonglint/LoongArch/LoongArchSpec.hpp"
+#include "loonglint/TargetContext.hpp"
 
 #include "llvm/MC/MCInstrInfo.h"
 
@@ -14,7 +15,7 @@ namespace loonglint::LoongArch {
 
 class LoongArchImmSema final : public ImmSema {
   public:
-    LoongArchImmSema(const LoongArchSpec &Spec, const llvm::MCInstrInfo &MII);
+    LoongArchImmSema(const LoongArchSpec &Spec, const TargetContext &Ctx);
     std::optional<llvm::KnownBits> getIntrinsicValue(llvm::MCRegister Reg) const override;
     void getWrittenRegisters(const llvm::MCInst &Inst,
                              llvm::SmallVectorImpl<llvm::MCRegister> &Out) const override;

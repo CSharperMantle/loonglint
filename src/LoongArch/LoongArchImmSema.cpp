@@ -119,8 +119,8 @@ static bool isDivIntMinMinusOne(const KnownBits &Num, const KnownBits &Den) {
     return Num.getSignedMinValue().isMinSignedValue() && Den.getSignedMaxValue().isAllOnes();
 }
 
-LoongArchImmSema::LoongArchImmSema(const LoongArchSpec &Spec, const MCInstrInfo &MII)
-    : Is64(Spec.is64()), MII(MII) {}
+LoongArchImmSema::LoongArchImmSema(const LoongArchSpec &Spec, const TargetContext &Ctx)
+    : Is64(Spec.is64()), MII(Ctx.MII) {}
 
 std::optional<KnownBits> LoongArchImmSema::getIntrinsicValue(MCRegister Reg) const {
     if (Reg == LoongArch::R0) {

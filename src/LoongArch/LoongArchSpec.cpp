@@ -101,8 +101,8 @@ SmallVector<std::unique_ptr<Rule>, 0> LoongArchSpec::createRules() const {
     return Rules;
 }
 
-std::unique_ptr<ImmSema> LoongArchSpec::createImmSema(const llvm::MCInstrInfo &MII) const {
-    return std::make_unique<LoongArchImmSema>(*this, MII);
+std::unique_ptr<ImmSema> LoongArchSpec::createImmSema(const TargetContext &Ctx) const {
+    return std::make_unique<LoongArchImmSema>(*this, Ctx);
 }
 
 void queryArchSpec(std::unique_ptr<ArchSpec> &AS, const ArchQuery &AQ) {

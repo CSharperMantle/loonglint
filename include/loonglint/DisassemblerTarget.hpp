@@ -5,6 +5,7 @@
 
 #include "loonglint/ImmEngine/ImmEngine.hpp"
 #include "loonglint/ImmEngine/ImmSema.hpp"
+#include "loonglint/TargetContext.hpp"
 
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/MC/MCAsmInfo.h"
@@ -42,6 +43,8 @@ class DisassemblerTarget {
 
     unsigned getCellSize() const;
     unsigned getInstSize(const llvm::MCInst &MI) const;
+
+    TargetContext getContext() const;
 
     void setABIVersion(unsigned Version);
     void setUseColor(bool UseColor);

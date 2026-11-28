@@ -145,8 +145,8 @@ SmallVector<std::unique_ptr<Rule>, 0> RISCVSpec::createRules() const {
     return Rules;
 }
 
-std::unique_ptr<ImmSema> RISCVSpec::createImmSema(const llvm::MCInstrInfo &MII) const {
-    return std::make_unique<RISCVImmSema>(*this, MII);
+std::unique_ptr<ImmSema> RISCVSpec::createImmSema(const TargetContext &Ctx) const {
+    return std::make_unique<RISCVImmSema>(*this, Ctx);
 }
 
 void queryArchSpec(std::unique_ptr<ArchSpec> &AS, const ArchQuery &AQ) {

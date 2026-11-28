@@ -63,7 +63,7 @@ Expected<DisassemblerTarget> DisassemblerTarget::create(const ArchSpec &AS) {
     if (!DT.Disasm)
         return createStringError("cannot initialize MCDisassembler");
 
-    DT.IS = AS.createImmSema(*DT.MII);
+    DT.IS = AS.createImmSema(DT.getContext());
     if (!DT.IS)
         return createStringError("cannot initialize ImmSema");
 
@@ -92,6 +92,10 @@ unsigned DisassemblerTarget::getCellSize() const {
 
 unsigned DisassemblerTarget::getInstSize(const MCInst &MI) const {
     return MII->get(MI.getOpcode()).getSize();
+}
+
+TargetContext DisassemblerTarget::getContext() const {
+    return {*MII, *MRI, *MIA};
 }
 
 void DisassemblerTarget::setABIVersion(unsigned Version) {

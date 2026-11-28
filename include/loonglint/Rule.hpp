@@ -4,13 +4,12 @@
 #define LOONGLINT_RULE_HPP
 
 #include "loonglint/DisassemblerTarget.hpp"
+#include "loonglint/TargetContext.hpp"
 
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/MC/MCInst.h"
-#include "llvm/MC/MCInstrAnalysis.h"
-#include "llvm/MC/MCRegisterInfo.h"
 
 #include <optional>
 
@@ -20,15 +19,12 @@ class ImmEngine;
 
 class Rule {
   public:
-    class Context {
+    class Context : public TargetContext {
       public:
-        const llvm::MCInstrAnalysis &MIA;
-        const llvm::MCInstrInfo &MII;
-        const llvm::MCRegisterInfo &MRI;
         const ImmEngine &IE;
 
         Context(const DisassemblerTarget &DT, const ImmEngine &IE)
-            : MIA(*DT.MIA), MII(*DT.MII), MRI(*DT.MRI), IE(IE) {}
+            : TargetContext(DT.getContext()), IE(IE) {}
     };
 
     struct Match {
