@@ -3,9 +3,9 @@
 #ifndef LOONGLINT_RULEMANAGER_HPP
 #define LOONGLINT_RULEMANAGER_HPP
 
-#include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/Rule.hpp"
 #include "loonglint/RuleFilter.hpp"
+#include "loonglint/TargetDescription.hpp"
 
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/STLFunctionalExtras.h"
@@ -18,7 +18,6 @@
 namespace loonglint {
 
 class Decoder;
-class DisassemblerTarget;
 class ImmEngine;
 
 struct Finding {
@@ -31,7 +30,7 @@ using FindingHandler = llvm::function_ref<void(const Finding &)>;
 
 class RuleManager final {
   public:
-    RuleManager(const DisassemblerTarget &DT, const RuleFilter &Filter);
+    RuleManager(const TargetDescription &TD, const RuleFilter &Filter);
 
     auto getRules() const {
         return llvm::make_pointee_range(Rules);
@@ -45,7 +44,7 @@ class RuleManager final {
   private:
     void registerRule(std::unique_ptr<Rule> NewRule);
 
-    const DisassemblerTarget &DT;
+    const TargetDescription &TD;
     const RuleFilter &Filter;
     llvm::SmallVector<std::unique_ptr<Rule>, 0> Rules;
 };

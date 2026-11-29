@@ -3,11 +3,11 @@
 #include "loonglint/Printing.hpp"
 
 #include "loonglint/Decoder.hpp"
-#include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/FunctionSymbols.hpp"
 #include "loonglint/InstDiff.hpp"
 #include "loonglint/RuleManager.hpp"
 #include "loonglint/ScannedRegion.hpp"
+#include "loonglint/TargetDescription.hpp"
 
 #include "loonglint/ArchIncludes.inl"
 
@@ -122,7 +122,7 @@ static void printSeeAlso(const Decoder &Dec, const ScannedRegion &Region,
     }
 }
 
-void printFinding(const DisassemblerTarget &DT, const Decoder &Dec, const ScannedRegion &Region,
+void printFinding(const TargetDescription &TD, const Decoder &Dec, const ScannedRegion &Region,
                   StringRef RegionName, const FunctionSymbols *FS, const Finding &TheFinding) {
     const uint64_t Address = TheFinding.Instructions.front().Address;
 
@@ -167,7 +167,7 @@ void printFinding(const DisassemblerTarget &DT, const Decoder &Dec, const Scanne
             TheFinding.Instructions, Address,
             [](uint64_t Acc, const loonglint::Instruction &I) { return std::max(Acc, I.Address); }),
         accumulate(TheFinding.Match.Replacement, Address,
-                   [&](uint64_t Acc, const MCInst &MI) { return Acc + DT.getInstSize(MI); }));
+                   [&](uint64_t Acc, const MCInst &MI) { return Acc + TD.getInstSize(MI); }));
     const unsigned AddressWidth = MaxAddress > UINT64_C(0xffffffff) ? 18U : 10U;
 
     printSeeAlso(Dec, Region, TheFinding.Match.SeeAlso, HasKeptRegion, AddressWidth);
@@ -177,7 +177,7 @@ void printFinding(const DisassemblerTarget &DT, const Decoder &Dec, const Scanne
         uint64_t AddedAddress = Address;
         for (const MCInst &MI : TheFinding.Match.Replacement) {
             printDiffLine(Dec, FindingLineKind::Added, false, AddressWidth, 0, AddedAddress, MI);
-            AddedAddress += DT.getInstSize(MI);
+            AddedAddress += TD.getInstSize(MI);
         }
     } else {
         uint64_t OldCursor = Address;
@@ -188,7 +188,7 @@ void printFinding(const DisassemblerTarget &DT, const Decoder &Dec, const Scanne
                 const MCInst &Inst = OldInsts[Op.OldIdx];
                 printDiffLine(Dec, FindingLineKind::Kept, true, AddressWidth, OldCursor, NewCursor,
                               Inst);
-                const uint64_t Size = DT.getInstSize(Inst);
+                const uint64_t Size = TD.getInstSize(Inst);
                 OldCursor += Size;
                 NewCursor += Size;
                 break;
@@ -197,14 +197,14 @@ void printFinding(const DisassemblerTarget &DT, const Decoder &Dec, const Scanne
                 const MCInst &Inst = OldInsts[Op.OldIdx];
                 printDiffLine(Dec, FindingLineKind::Removed, true, AddressWidth, OldCursor,
                               NewCursor, Inst);
-                OldCursor += DT.getInstSize(Inst);
+                OldCursor += TD.getInstSize(Inst);
                 break;
             }
             case DiffOp::Kind::Insert: {
                 const MCInst &Inst = TheFinding.Match.Replacement[Op.NewIdx];
                 printDiffLine(Dec, FindingLineKind::Added, true, AddressWidth, OldCursor, NewCursor,
                               Inst);
-                NewCursor += DT.getInstSize(Inst);
+                NewCursor += TD.getInstSize(Inst);
                 break;
             }
             }

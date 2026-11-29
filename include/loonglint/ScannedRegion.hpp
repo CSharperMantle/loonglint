@@ -3,9 +3,9 @@
 #ifndef LOONGLINT_SCANNEDREGION_HPP
 #define LOONGLINT_SCANNEDREGION_HPP
 
-#include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/ImmEngine/ImmEngine.hpp"
 #include "loonglint/RuleManager.hpp"
+#include "loonglint/TargetDescription.hpp"
 
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/BitVector.h"
@@ -32,7 +32,7 @@ struct RegionSummary {
 
 class ScannedRegion {
   public:
-    static llvm::Expected<ScannedRegion> create(const DisassemblerTarget &DT, const Decoder &Dec,
+    static llvm::Expected<ScannedRegion> create(const TargetDescription &TD, const Decoder &Dec,
                                                 llvm::ArrayRef<uint8_t> Bytes, uint64_t Address);
 
     llvm::Expected<uint64_t> runRules(const RuleManager &Manager,
@@ -45,12 +45,12 @@ class ScannedRegion {
   private:
     friend class ImmEngine;
 
-    ScannedRegion(const DisassemblerTarget &DT, const Decoder &Dec, llvm::ArrayRef<uint8_t> Bytes,
+    ScannedRegion(const TargetDescription &TD, const Decoder &Dec, llvm::ArrayRef<uint8_t> Bytes,
                   uint64_t Address, size_t CellCount, uint64_t TrailingBytes);
 
     std::optional<DecodedInstruction> decodeAtOffset(uint64_t Offset) const;
 
-    const DisassemblerTarget &DT;
+    const TargetDescription &TD;
     const Decoder &Dec;
     llvm::ArrayRef<uint8_t> Bytes;
     uint64_t Address;

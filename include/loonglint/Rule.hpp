@@ -3,8 +3,8 @@
 #ifndef LOONGLINT_RULE_HPP
 #define LOONGLINT_RULE_HPP
 
-#include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/TargetContext.hpp"
+#include "loonglint/TargetDescription.hpp"
 
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/SmallVector.h"

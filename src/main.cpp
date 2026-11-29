@@ -2,12 +2,12 @@
 
 #include "loonglint/ArchSpec.hpp"
 #include "loonglint/Decoder.hpp"
-#include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/FunctionSymbols.hpp"
 #include "loonglint/Printing.hpp"
 #include "loonglint/RuleFilter.hpp"
 #include "loonglint/RuleManager.hpp"
 #include "loonglint/ScannedRegion.hpp"
+#include "loonglint/TargetDescription.hpp"
 
 #include "loonglint/ArchIncludes.inl"
 
@@ -200,14 +200,14 @@ static bool validateOptions() {
     return true;
 }
 
-static Expected<Decoder> makeDecoder(const DisassemblerTarget &DT) {
-    return Decoder::create(DT, WithColor(outs(), raw_ostream::SAVEDCOLOR).colorsEnabled());
+static Expected<Decoder> makeDecoder(const TargetDescription &TD) {
+    return Decoder::create(TD, WithColor(outs(), raw_ostream::SAVEDCOLOR).colorsEnabled());
 }
 
-static Expected<StatsReport> lintRegion(const RuleManager &Manager, const DisassemblerTarget &DT,
+static Expected<StatsReport> lintRegion(const RuleManager &Manager, const TargetDescription &TD,
                                         const Decoder &Dec, StringRef Name, ArrayRef<uint8_t> Bytes,
                                         uint64_t Address, const FunctionSymbols *FS = nullptr) {
-    Expected<ScannedRegion> Region = ScannedRegion::create(DT, Dec, Bytes, Address);
+    Expected<ScannedRegion> Region = ScannedRegion::create(TD, Dec, Bytes, Address);
     if (auto E = Region.takeError())
         return E;
 
@@ -216,7 +216,7 @@ static Expected<StatsReport> lintRegion(const RuleManager &Manager, const Disass
 
     StatsReport SR(Manager);
     Expected<uint64_t> FindingCount = Region->runRules(Manager, [&](const Finding &F) {
-        printFinding(DT, Dec, *Region, Name, FS, F);
+        printFinding(TD, Dec, *Region, Name, FS, F);
         SR.addRuleHit(F.MatchedRule);
     });
     if (auto E = FindingCount.takeError())
@@ -245,16 +245,16 @@ static Expected<StatsReport> lintRaw(MemoryBufferRef Buffer, const RuleFilter &F
     if (!AS)
         return createStringError("unknown architecture '%s'", opts::Arch.c_str());
 
-    Expected<DisassemblerTarget> DT = DisassemblerTarget::create(*AS);
-    if (auto E = DT.takeError())
+    Expected<TargetDescription> TD = TargetDescription::create(*AS);
+    if (auto E = TD.takeError())
         return E;
 
-    Expected<Decoder> Dec = makeDecoder(*DT);
+    Expected<Decoder> Dec = makeDecoder(*TD);
     if (auto E = Dec.takeError())
         return E;
 
-    RuleManager Manager(*DT, Filter);
-    return lintRegion(Manager, *DT, *Dec, "<raw>", arrayRefFromStringRef(Buffer.getBuffer()),
+    RuleManager Manager(*TD, Filter);
+    return lintRegion(Manager, *TD, *Dec, "<raw>", arrayRefFromStringRef(Buffer.getBuffer()),
                       opts::BaseAddress);
 }
 
@@ -287,16 +287,16 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
     if (!AS)
         return createStringError("unsupported ELF machine in '%s'", opts::InputFile.c_str());
 
-    Expected<DisassemblerTarget> DT = DisassemblerTarget::create(*AS);
-    if (auto E = DT.takeError())
+    Expected<TargetDescription> TD = TargetDescription::create(*AS);
+    if (auto E = TD.takeError())
         return E;
 
-    Expected<Decoder> Dec = makeDecoder(*DT);
+    Expected<Decoder> Dec = makeDecoder(*TD);
     if (auto E = Dec.takeError())
         return E;
     Dec->setABIVersion(TheELF->getEIdentABIVersion());
 
-    RuleManager Manager(*DT, Filter);
+    RuleManager Manager(*TD, Filter);
 
     // [start, end)
     const SmallVector<std::pair<uint64_t, uint64_t>> TextRanges = map_to_vector(
@@ -325,7 +325,7 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
 
         HasCode = true;
         Expected<StatsReport> RegionSR = lintRegion(
-            Manager, *DT, *Dec, *Name, arrayRefFromStringRef(*Contents), Section.getAddress(), &FS);
+            Manager, *TD, *Dec, *Name, arrayRefFromStringRef(*Contents), Section.getAddress(), &FS);
         if (auto E = RegionSR.takeError())
             return E;
 

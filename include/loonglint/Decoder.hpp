@@ -3,7 +3,7 @@
 #ifndef LOONGLINT_DECODER_HPP
 #define LOONGLINT_DECODER_HPP
 
-#include "loonglint/DisassemblerTarget.hpp"
+#include "loonglint/TargetDescription.hpp"
 
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/MC/MCContext.h"
@@ -21,7 +21,7 @@ namespace loonglint {
 
 class Decoder {
   public:
-    static llvm::Expected<Decoder> create(const DisassemblerTarget &DT, bool UseColor);
+    static llvm::Expected<Decoder> create(const TargetDescription &TD, bool UseColor);
 
     void setABIVersion(unsigned Version);
     std::optional<DecodedInstruction> decodeInst(llvm::ArrayRef<uint8_t> Bytes,
@@ -30,9 +30,9 @@ class Decoder {
     llvm::MCInstrAnalysis &getMIA() const;
 
   private:
-    explicit Decoder(const DisassemblerTarget &DT) : DT(DT) {}
+    explicit Decoder(const TargetDescription &TD) : TD(TD) {}
 
-    const DisassemblerTarget &DT;
+    const TargetDescription &TD;
     std::unique_ptr<llvm::MCContext> Ctx;
     std::unique_ptr<llvm::MCInstrAnalysis> MIA;
     std::unique_ptr<llvm::MCInstPrinter> InstPrinter;

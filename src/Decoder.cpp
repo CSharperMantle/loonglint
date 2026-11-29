@@ -18,12 +18,12 @@ using namespace llvm;
 
 namespace loonglint {
 
-Expected<Decoder> Decoder::create(const DisassemblerTarget &DT, bool UseColor) {
-    const TargetContext TC = DT.getContext();
-    const Triple TheTriple = DT.getArchSpec().getTriple();
-    const Target &TheTarget = DT.getTarget();
+Expected<Decoder> Decoder::create(const TargetDescription &TD, bool UseColor) {
+    const TargetContext TC = TD.getContext();
+    const Triple TheTriple = TD.getArchSpec().getTriple();
+    const Target &TheTarget = TD.getTarget();
 
-    Decoder Dec(DT);
+    Decoder Dec(TD);
 
     Dec.Ctx = std::make_unique<MCContext>(TheTriple, TC.MAI, TC.MRI, TC.MSTI);
 
@@ -53,7 +53,7 @@ void Decoder::setABIVersion(unsigned Version) {
 
 std::optional<DecodedInstruction> Decoder::decodeInst(ArrayRef<uint8_t> Bytes,
                                                       uint64_t Address) const {
-    const unsigned CellSize = DT.getCellSize();
+    const unsigned CellSize = TD.getCellSize();
     if (Bytes.size() < CellSize)
         return std::nullopt;
 
@@ -68,7 +68,7 @@ std::optional<DecodedInstruction> Decoder::decodeInst(ArrayRef<uint8_t> Bytes,
 }
 
 void Decoder::printInst(const MCInst &MI, uint64_t Address, raw_ostream &Output) const {
-    InstPrinter->printInst(&MI, Address, "", DT.getContext().MSTI, Output);
+    InstPrinter->printInst(&MI, Address, "", TD.getContext().MSTI, Output);
 }
 
 MCInstrAnalysis &Decoder::getMIA() const {

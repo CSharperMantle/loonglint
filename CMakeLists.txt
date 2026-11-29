@@ -52,7 +52,6 @@ endif()
 set(LOONGLINT_ENGINE_SOURCES
   src/ArchSpec.cpp
   src/Decoder.cpp
-  src/DisassemblerTarget.cpp
   src/FunctionSymbols.cpp
   src/ImmEngine/ImmEngine.cpp
   src/ImmEngine/ImmSema.cpp
@@ -62,6 +61,7 @@ set(LOONGLINT_ENGINE_SOURCES
   src/RuleFilter.cpp
   src/RuleManager.cpp
   src/ScannedRegion.cpp
+  src/TargetDescription.cpp
 )
 
 set(LOONGLINT_LOONGARCH_SOURCES

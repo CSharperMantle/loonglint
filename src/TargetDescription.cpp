@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "loonglint/DisassemblerTarget.hpp"
+#include "loonglint/TargetDescription.hpp"
 
 #include "loonglint/ArchSpec.hpp"
 
@@ -17,7 +17,7 @@ using namespace llvm;
 
 namespace loonglint {
 
-Expected<DisassemblerTarget> DisassemblerTarget::create(const ArchSpec &AS) {
+Expected<TargetDescription> TargetDescription::create(const ArchSpec &AS) {
     const Triple TheTriple = AS.getTriple();
 
     std::string Error;
@@ -40,44 +40,44 @@ Expected<DisassemblerTarget> DisassemblerTarget::create(const ArchSpec &AS) {
     if (!MSTI)
         return createStringError("cannot initialize MCSubtargetInfo");
 
-    DisassemblerTarget DT(AS, *TheTarget);
-    DT.MCTOpts = std::make_unique<MCTargetOptions>();
-    DT.MRI = std::move(MRI);
-    DT.MII = std::move(MII);
-    DT.MSTI = std::move(MSTI);
+    TargetDescription TD(AS, *TheTarget);
+    TD.MCTOpts = std::make_unique<MCTargetOptions>();
+    TD.MRI = std::move(MRI);
+    TD.MII = std::move(MII);
+    TD.MSTI = std::move(MSTI);
 
-    DT.MAI.reset(TheTarget->createMCAsmInfo(*DT.MRI, TheTriple, *DT.MCTOpts));
-    if (!DT.MAI)
+    TD.MAI.reset(TheTarget->createMCAsmInfo(*TD.MRI, TheTriple, *TD.MCTOpts));
+    if (!TD.MAI)
         return createStringError("cannot initialize MCAsmInfo");
 
-    DT.IS = AS.createImmSema(DT.getContext());
-    if (!DT.IS)
+    TD.IS = AS.createImmSema(TD.getContext());
+    if (!TD.IS)
         return createStringError("cannot initialize ImmSema");
 
-    return DT;
+    return TD;
 }
 
-TargetContext DisassemblerTarget::getContext() const {
+TargetContext TargetDescription::getContext() const {
     return {*MII, *MRI, *MAI, *MSTI};
 }
 
-const ArchSpec &DisassemblerTarget::getArchSpec() const {
+const ArchSpec &TargetDescription::getArchSpec() const {
     return AS;
 }
 
-const Target &DisassemblerTarget::getTarget() const {
+const Target &TargetDescription::getTarget() const {
     return TheTarget;
 }
 
-ImmSema &DisassemblerTarget::getImmSema() const {
+ImmSema &TargetDescription::getImmSema() const {
     return *IS;
 }
 
-unsigned DisassemblerTarget::getCellSize() const {
+unsigned TargetDescription::getCellSize() const {
     return AS.getCellSize();
 }
 
-unsigned DisassemblerTarget::getInstSize(const MCInst &MI) const {
+unsigned TargetDescription::getInstSize(const MCInst &MI) const {
     return MII->get(MI.getOpcode()).getSize();
 }
 

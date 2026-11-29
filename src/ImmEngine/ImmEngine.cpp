@@ -2,9 +2,9 @@
 
 #include "loonglint/ImmEngine/ImmEngine.hpp"
 
-#include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/ImmEngine/ImmSema.hpp"
 #include "loonglint/ScannedRegion.hpp"
+#include "loonglint/TargetDescription.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -113,8 +113,8 @@ ImmEngine::ImmEngine(const ScannedRegion &Region, const ImmSema &IS, unsigned De
     : Region(Region), IS(IS), State(IS, Depth) {}
 
 void ImmEngine::advanceTo(unsigned Cell) const {
-    const DisassemblerTarget &DT = Region.DT;
-    const unsigned CellSize = DT.getCellSize();
+    const TargetDescription &TD = Region.TD;
+    const unsigned CellSize = TD.getCellSize();
     while (State.getFrontier() <= Cell) {
         const unsigned F = State.getFrontier();
         if (Region.OpaqueWords.test(F)) {
@@ -145,7 +145,7 @@ void ImmEngine::advanceTo(unsigned Cell) const {
 }
 
 unsigned ImmEngine::cellIndexAt(uint64_t Address) const {
-    const unsigned CellSize = Region.DT.getCellSize();
+    const unsigned CellSize = Region.TD.getCellSize();
     assert(Address >= Region.Address && (Address - Region.Address) % CellSize == 0 &&
            "Query address is misaligned or outside the region");
     const uint64_t Offset = Address - Region.Address;
@@ -169,7 +169,7 @@ void ImmEngine::queryProvenance(MCRegister Reg, uint64_t Address,
     const unsigned Cell = cellIndexAt(Address);
     if (!Region.Boundaries.test(Cell)) {
         advanceTo(Cell - 1);
-        State.provenanceAt(Reg, Cell - 1, Region.Address, Region.DT.getCellSize(), Out);
+        State.provenanceAt(Reg, Cell - 1, Region.Address, Region.TD.getCellSize(), Out);
         return;
     }
     Out.clear();

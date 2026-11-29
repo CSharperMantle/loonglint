@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef LOONGLINT_DISASSEMBLERTARGET_HPP
-#define LOONGLINT_DISASSEMBLERTARGET_HPP
+#ifndef LOONGLINT_TARGETDESCRIPTION_HPP
+#define LOONGLINT_TARGETDESCRIPTION_HPP
 
 #include "loonglint/ImmEngine/ImmSema.hpp"
 #include "loonglint/TargetContext.hpp"
@@ -32,9 +32,9 @@ struct Instruction {
     llvm::MCInst Inst;
 };
 
-class DisassemblerTarget {
+class TargetDescription {
   public:
-    static llvm::Expected<DisassemblerTarget> create(const ArchSpec &AS);
+    static llvm::Expected<TargetDescription> create(const ArchSpec &AS);
 
     TargetContext getContext() const;
     const ArchSpec &getArchSpec() const;
@@ -45,7 +45,7 @@ class DisassemblerTarget {
     unsigned getInstSize(const llvm::MCInst &MI) const;
 
   private:
-    DisassemblerTarget(const ArchSpec &AS, const llvm::Target &TheTarget)
+    TargetDescription(const ArchSpec &AS, const llvm::Target &TheTarget)
         : AS(AS), TheTarget(TheTarget) {}
 
     const ArchSpec &AS;
