@@ -22,7 +22,7 @@ StringRef ZeroExtendRule::getID() const {
 }
 
 StringRef ZeroExtendRule::getDescription() const {
-    return "fold shift pair into zero-extending BSTRPICK.[DW]";
+    return "fold adjacent shift pair into zero-extending BSTRPICK.[DW]";
 }
 
 unsigned ZeroExtendRule::getInstructionCount() const {

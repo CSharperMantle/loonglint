@@ -22,7 +22,7 @@ StringRef BitReverseRule::getID() const {
 }
 
 StringRef BitReverseRule::getDescription() const {
-    return "fold byte/bit reversal into BITREV.[48]B";
+    return "fold adjacent byte and bit reversals into BITREV.[48]B";
 }
 
 unsigned BitReverseRule::getInstructionCount() const {

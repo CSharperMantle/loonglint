@@ -25,7 +25,7 @@ StringRef LoadZeroExtendRule::getID() const {
 }
 
 StringRef LoadZeroExtendRule::getDescription() const {
-    return "replace load and extraction with zero-extending load";
+    return "replace adjacent load and extraction with zero-extending load";
 }
 
 unsigned LoadZeroExtendRule::getInstructionCount() const {

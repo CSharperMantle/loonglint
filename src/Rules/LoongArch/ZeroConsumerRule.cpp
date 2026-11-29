@@ -49,7 +49,7 @@ StringRef ZeroConsumerRule::getID() const {
 }
 
 StringRef ZeroConsumerRule::getDescription() const {
-    return "replace consumers of the materialized 0 with register '$zero'";
+    return "replace GPR-materialized 0 with '$zero'";
 }
 
 unsigned ZeroConsumerRule::getInstructionCount() const {

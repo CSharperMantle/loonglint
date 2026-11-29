@@ -20,7 +20,7 @@ StringRef MulhSextRule::getID() const {
 }
 
 StringRef MulhSextRule::getDescription() const {
-    return "delete redundant high-multiply sign extension";
+    return "delete redundant multiply-high sign extension";
 }
 
 unsigned MulhSextRule::getInstructionCount() const {

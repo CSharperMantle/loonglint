@@ -21,7 +21,7 @@ StringRef AndNotRule::getID() const {
 }
 
 StringRef AndNotRule::getDescription() const {
-    return "fold NOR; AND into ANDN";
+    return "fold adjacent NOR+AND into ANDN";
 }
 
 unsigned AndNotRule::getInstructionCount() const {

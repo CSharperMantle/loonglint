@@ -21,7 +21,7 @@ StringRef NotOrRule::getID() const {
 }
 
 StringRef NotOrRule::getDescription() const {
-    return "fold OR; NOT into NOR";
+    return "fold adjacent OR+NOT into NOR";
 }
 
 unsigned NotOrRule::getInstructionCount() const {

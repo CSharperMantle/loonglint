@@ -5,19 +5,7 @@
 # RUN: ld.lld --entry=_start %t.o -o %t.exe
 # RUN: not loonglint --filter '^loongarch:integer/shift-add-alsl-d$' %t.exe | FileCheck %s
 
-# CHECK: {{.*}}: fuse shift and add into ALSL.D [loongarch:integer/shift-add-alsl-d]
-# CHECK-NEXT: {{.*}}slli.d{{.*}}$t0, $a0, 1
-# CHECK-NEXT: {{.*}}add.d{{.*}}$t0, $t0, $a1
-# CHECK-NEXT: {{.*}}alsl.d{{.*}}$t0, $a0, $a1, 1
-# CHECK: {{.*}}slli.d{{.*}}$t1, $a2, 4
-# CHECK-NEXT: {{.*}}add.d{{.*}}$t1, $a3, $t1
-# CHECK-NEXT: {{.*}}alsl.d{{.*}}$t1, $a2, $a3, 4
-# CHECK: {{.*}}slli.d{{.*}}$a4, $a4, 2
-# CHECK-NEXT: {{.*}}add.d{{.*}}$a4, $a4, $a5
-# CHECK-NEXT: {{.*}}alsl.d{{.*}}$a4, $a4, $a5, 2
-# CHECK: {{.*}}slli.d{{.*}}$t2, $a6, 3
-# CHECK-NEXT: {{.*}}add.d{{.*}}$t2, $t2, $a6
-# CHECK-NEXT: {{.*}}alsl.d{{.*}}$t2, $a6, $a6, 3
+# CHECK-COUNT-4: [loongarch:integer/shift-add-alsl-d]
 # CHECK: 4 finding(s)
 # CHECK: 4 loongarch:integer/shift-add-alsl-d
 

@@ -22,7 +22,7 @@ StringRef BitCountRule::getID() const {
 }
 
 StringRef BitCountRule::getDescription() const {
-    return "fold complemented bit count";
+    return "fold complemented bit count instructions";
 }
 
 unsigned BitCountRule::getInstructionCount() const {

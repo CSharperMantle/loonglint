@@ -22,7 +22,7 @@ StringRef ShiftAddAlslDRule::getID() const {
 }
 
 StringRef ShiftAddAlslDRule::getDescription() const {
-    return "fuse shift and add into ALSL.D";
+    return "fuse adjacent shift and add into ALSL.D";
 }
 
 unsigned ShiftAddAlslDRule::getInstructionCount() const {

@@ -21,7 +21,7 @@ StringRef OrNotRule::getID() const {
 }
 
 StringRef OrNotRule::getDescription() const {
-    return "fold NOR; OR into ORN";
+    return "fold adjacent NOR+OR into ORN";
 }
 
 unsigned OrNotRule::getInstructionCount() const {
