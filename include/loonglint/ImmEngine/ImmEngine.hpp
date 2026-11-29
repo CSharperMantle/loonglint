@@ -10,6 +10,7 @@
 #include "llvm/Support/KnownBits.h"
 
 #include <cstdint>
+#include <optional>
 
 namespace loonglint {
 
@@ -35,6 +36,8 @@ class ImmEngine {
     ImmEngine(const ScannedRegion &Region, const ImmSema &IS, unsigned Depth);
 
     llvm::KnownBits queryAfter(llvm::MCRegister Reg, uint64_t Address) const;
+    void provenanceAfter(llvm::MCRegister Reg, uint64_t Address,
+                         llvm::SmallVectorImpl<uint64_t> &Out) const;
 
   private:
     class State {
@@ -51,8 +54,15 @@ class ImmEngine {
         // Transition the state at |Frontier|, according to |Inst|.
         void transition(const llvm::MCInst &Inst);
         llvm::KnownBits valueAt(llvm::MCRegister Reg, unsigned Cell) const;
+        void provenanceAt(llvm::MCRegister Reg, unsigned Cell, uint64_t Base, unsigned CellSize,
+                          llvm::SmallVectorImpl<uint64_t> &Out) const;
 
       private:
+        struct Def {
+            unsigned Cell;
+            std::optional<unsigned> Prev;
+        };
+
         const ImmSema &IS;
         // Number of the max active DP rows. Queries can only be made on cells within
         // [Frontier-Depth, Frontier).
@@ -62,6 +72,9 @@ class ImmEngine {
         // The active DP rows. All-unknown registers, which should be the majority, does NOT earn a
         // place here. |Depth+1| cells.
         llvm::SmallVector<llvm::SmallDenseMap<llvm::MCRegister, llvm::KnownBits>, 0> Rows;
+        // Index into |Defs|.
+        llvm::SmallVector<llvm::SmallDenseMap<llvm::MCRegister, size_t>, 0> Provenances;
+        llvm::SmallVector<Def, 0> Defs;
     };
 
     void advanceTo(unsigned Cell) const;
