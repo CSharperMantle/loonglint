@@ -14,7 +14,7 @@
 #include "loonglint/Rules/LoongArch/DegenerateBranchRule.hpp"
 #include "loonglint/Rules/LoongArch/ForeignZeroingIdiomRule.hpp"
 #include "loonglint/Rules/LoongArch/IndexedLoadRule.hpp"
-#include "loonglint/Rules/LoongArch/LoadExtendRule.hpp"
+#include "loonglint/Rules/LoongArch/LoadSignExtendRule.hpp"
 #include "loonglint/Rules/LoongArch/LoadZeroExtendRule.hpp"
 #include "loonglint/Rules/LoongArch/MulhSextRule.hpp"
 #include "loonglint/Rules/LoongArch/NopLA32Rule.hpp"
@@ -91,7 +91,7 @@ SmallVector<std::unique_ptr<Rule>, 0> LoongArchSpec::createRules() const {
     Rules.emplace_back(std::make_unique<LoongArch::ShiftAddAlslDRule>(*this));
     Rules.emplace_back(std::make_unique<LoongArch::AddiPairRule>());
     Rules.emplace_back(std::make_unique<LoongArch::AddressLoadRule>(*this));
-    Rules.emplace_back(std::make_unique<LoongArch::LoadExtendRule>(*this));
+    Rules.emplace_back(std::make_unique<LoongArch::LoadSignExtendRule>(*this));
     Rules.emplace_back(std::make_unique<LoongArch::IndexedLoadRule>(*this));
     Rules.emplace_back(std::make_unique<LoongArch::LoadZeroExtendRule>(*this));
     Rules.emplace_back(std::make_unique<LoongArch::UnsignedLoadPickRule>(*this));

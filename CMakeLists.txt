@@ -76,7 +76,7 @@ set(LOONGLINT_LOONGARCH_SOURCES
   src/Rules/LoongArch/DegenerateBranchRule.cpp
   src/Rules/LoongArch/ForeignZeroingIdiomRule.cpp
   src/Rules/LoongArch/IndexedLoadRule.cpp
-  src/Rules/LoongArch/LoadExtendRule.cpp
+  src/Rules/LoongArch/LoadSignExtendRule.cpp
   src/Rules/LoongArch/LoadZeroExtendRule.cpp
   src/Rules/LoongArch/MulhSextRule.cpp
   src/Rules/LoongArch/NopLA32Rule.cpp

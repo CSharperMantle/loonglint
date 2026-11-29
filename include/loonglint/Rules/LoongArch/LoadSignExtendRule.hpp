@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef LOONGLINT_RULES_LOONGARCH_LOADEXTENDRULE_HPP
-#define LOONGLINT_RULES_LOONGARCH_LOADEXTENDRULE_HPP
+#ifndef LOONGLINT_RULES_LOONGARCH_LOADSIGNEXTENDRULE_HPP
+#define LOONGLINT_RULES_LOONGARCH_LOADSIGNEXTENDRULE_HPP
 
 #include "loonglint/LoongArch/LoongArchSpec.hpp"
 #include "loonglint/Rule.hpp"
 
 namespace loonglint::LoongArch {
 
-class LoadExtendRule final : public Rule {
+class LoadSignExtendRule final : public Rule {
   public:
-    explicit LoadExtendRule(const LoongArchSpec &LoongAS);
+    explicit LoadSignExtendRule(const LoongArchSpec &LoongAS);
 
     llvm::StringRef getID() const override;
     llvm::StringRef getDescription() const override;

@@ -603,7 +603,7 @@ One base-register addition plus one immediate-addressed load folds into the load
 
 * <https://github.com/llvm/llvm-project/blob/37b7c17388717199e9669e3ea5bb2a5c9711bbb1/llvm/lib/Target/LoongArch/LoongArchInstrInfo.cpp#L917-L998>
 
-### `LoadExtendRule` (`loongarch:memory/load-extend`)
+### `LoadSignExtendRule` (`loongarch:memory/load-sign-extend`)
 
 ```asm
 ld.b Rd, Rj, Si12

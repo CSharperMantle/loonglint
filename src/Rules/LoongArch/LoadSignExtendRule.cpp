@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "loonglint/Rules/LoongArch/LoadExtendRule.hpp"
+#include "loonglint/Rules/LoongArch/LoadSignExtendRule.hpp"
 
 #include "loonglint/LoongArch/LoongArchSpec.hpp"
 #include "loonglint/MCInstMatcher.hpp"
@@ -15,25 +15,25 @@ namespace loonglint::LoongArch {
 
 namespace LoongArch = ::llvm::LoongArch;
 
-LoadExtendRule::LoadExtendRule(const LoongArchSpec &LoongAS) : LoongAS(LoongAS) {}
+LoadSignExtendRule::LoadSignExtendRule(const LoongArchSpec &LoongAS) : LoongAS(LoongAS) {}
 
-StringRef LoadExtendRule::getID() const {
-    return "loongarch:memory/load-extend";
+StringRef LoadSignExtendRule::getID() const {
+    return "loongarch:memory/load-sign-extend";
 }
 
-StringRef LoadExtendRule::getDescription() const {
+StringRef LoadSignExtendRule::getDescription() const {
     return "delete redundant sign extension after a sign-extending load";
 }
 
-unsigned LoadExtendRule::getInstructionCount() const {
+unsigned LoadSignExtendRule::getInstructionCount() const {
     return 2;
 }
 
-std::optional<Rule::Match> LoadExtendRule::match(ArrayRef<Instruction> Instructions,
-                                                 const Context &Ctx) const {
+std::optional<Rule::Match> LoadSignExtendRule::match(ArrayRef<Instruction> Instructions,
+                                                     const Context &Ctx) const {
     using namespace LowLevelInstMatcherDSL;
 
-    assert(Instructions.size() == 2 && "memory/load-extend requires two instructions");
+    assert(Instructions.size() == 2 && "memory/load-sign-extend requires two instructions");
 
     const MCInst &F = Instructions[0].Inst;
     const MCInst &S = Instructions[1].Inst;
