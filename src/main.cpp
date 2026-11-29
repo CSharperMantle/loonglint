@@ -212,11 +212,11 @@ static Expected<StatsReport> lintRegion(const RuleManager &Manager, const Target
         return E;
 
     const RegionSummary Summary = Region->summarize();
-    printRegionWarnings(Name, *Region, Summary);
+    printRegionWarnings(errs(), Name, *Region, Summary);
 
     StatsReport SR(Manager);
     Expected<uint64_t> FindingCount = Region->runRules(Manager, [&](const Finding &F) {
-        printFinding(TD, Dec, *Region, Name, FS, F);
+        printFinding(outs(), TD, Dec, *Region, Name, FS, F);
         SR.addRuleHit(F.MatchedRule);
     });
     if (auto E = FindingCount.takeError())

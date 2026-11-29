@@ -46,10 +46,10 @@ static raw_ostream::Colors lineColor(FindingLineKind Kind) {
     llvm_unreachable("unhandled finding line kind");
 }
 
-static void printDiffLine(const Decoder &Dec, FindingLineKind Kind, bool SideBySideAddress,
-                          unsigned AddressWidth, uint64_t OldAddress, uint64_t NewAddress,
-                          const MCInst &Inst) {
-    WithColor LineColor(outs(), lineColor(Kind));
+static void printDiffLine(raw_ostream &Out, const Decoder &Dec, FindingLineKind Kind,
+                          bool SideBySideAddress, unsigned AddressWidth, uint64_t OldAddress,
+                          uint64_t NewAddress, const MCInst &Inst) {
+    WithColor LineColor(Out, lineColor(Kind));
     LineColor << '\t';
     switch (Kind) {
     case FindingLineKind::SeeAlso:
@@ -96,10 +96,10 @@ static void printDiffLine(const Decoder &Dec, FindingLineKind Kind, bool SideByS
         Dec.printInst(Inst, NewAddress, LineColor);
         break;
     }
-    outs() << '\n';
+    Out << '\n';
 }
 
-static void printSeeAlso(const Decoder &Dec, const ScannedRegion &Region,
+static void printSeeAlso(raw_ostream &Out, const Decoder &Dec, const ScannedRegion &Region,
                          ArrayRef<uint64_t> Addresses, bool SideBySideAddress,
                          unsigned AddressWidth) {
     std::optional<uint64_t> PrevEnd;
@@ -115,45 +115,46 @@ static void printSeeAlso(const Decoder &Dec, const ScannedRegion &Region,
         if (PrevEnd && *PrevEnd != Address)
             // Print ellipsis for any non-contiguous regions. Just align with printDiffLine()'s
             // markers.
-            outs() << "\t  ...\n";
-        printDiffLine(Dec, FindingLineKind::SeeAlso, SideBySideAddress, AddressWidth, Address,
+            Out << "\t  ...\n";
+        printDiffLine(Out, Dec, FindingLineKind::SeeAlso, SideBySideAddress, AddressWidth, Address,
                       Address, Inst);
         PrevEnd = Address + Offset;
     }
 }
 
-void printFinding(const TargetDescription &TD, const Decoder &Dec, const ScannedRegion &Region,
-                  StringRef RegionName, const FunctionSymbols *FS, const Finding &TheFinding) {
+void printFinding(raw_ostream &Out, const TargetDescription &TD, const Decoder &Dec,
+                  const ScannedRegion &Region, StringRef RegionName, const FunctionSymbols *FS,
+                  const Finding &TheFinding) {
     const uint64_t Address = TheFinding.Instructions.front().Address;
 
     const auto *const Entry = (!opts::NoFunctionLabels && FS) ? FS->find(Address) : nullptr;
 
-    outs() << opts::InputFile << ':';
+    Out << opts::InputFile << ':';
 
     if (!FS) {
         // Raw input keeps its region label verbatim.
-        WithColor(outs(), HighlightColor::String) << RegionName;
+        WithColor(Out, HighlightColor::String) << RegionName;
         // The colon itself is not part of an address.
-        outs() << ':';
-        WithColor(outs(), HighlightColor::Address) << format_hex(Address, 0);
+        Out << ':';
+        WithColor(Out, HighlightColor::Address) << format_hex(Address, 0);
     } else if (Entry) {
         // Symbol-offset format.
         const uint64_t Offset = Address - Entry->Address;
-        WithColor(outs(), HighlightColor::String) << Entry->Name;
+        WithColor(Out, HighlightColor::String) << Entry->Name;
         // "+offset" as a whole is considered an address.
-        WithColor(outs(), HighlightColor::Address) << '+' << format_hex(Offset, 0);
+        WithColor(Out, HighlightColor::Address) << '+' << format_hex(Offset, 0);
     } else {
         // Section-address format.
-        WithColor(outs(), HighlightColor::String)
+        WithColor(Out, HighlightColor::String)
             << '<' << (RegionName.empty() ? "unnamed" : RegionName) << '>';
         // The colon itself is not part of an address.
-        outs() << ':';
-        WithColor(outs(), HighlightColor::Address) << format_hex(Address, 0);
+        Out << ':';
+        WithColor(Out, HighlightColor::Address) << format_hex(Address, 0);
     }
 
-    outs() << ": " << TheFinding.MatchedRule.getDescription() << ' ';
-    WithColor(outs(), HighlightColor::Tag) << '[' << TheFinding.MatchedRule.getID() << ']';
-    outs() << '\n';
+    Out << ": " << TheFinding.MatchedRule.getDescription() << ' ';
+    WithColor(Out, HighlightColor::Tag) << '[' << TheFinding.MatchedRule.getID() << ']';
+    Out << '\n';
 
     const SmallVector<MCInst> OldInsts = map_to_vector(
         TheFinding.Instructions, [](const loonglint::Instruction &I) { return I.Inst; });
@@ -170,13 +171,15 @@ void printFinding(const TargetDescription &TD, const Decoder &Dec, const Scanned
                    [&](uint64_t Acc, const MCInst &MI) { return Acc + TD.getInstSize(MI); }));
     const unsigned AddressWidth = MaxAddress > UINT64_C(0xffffffff) ? 18U : 10U;
 
-    printSeeAlso(Dec, Region, TheFinding.Match.SeeAlso, HasKeptRegion, AddressWidth);
+    printSeeAlso(Out, Dec, Region, TheFinding.Match.SeeAlso, HasKeptRegion, AddressWidth);
     if (!HasKeptRegion) {
         for (const auto &I : TheFinding.Instructions)
-            printDiffLine(Dec, FindingLineKind::Removed, false, AddressWidth, I.Address, 0, I.Inst);
+            printDiffLine(Out, Dec, FindingLineKind::Removed, false, AddressWidth, I.Address, 0,
+                          I.Inst);
         uint64_t AddedAddress = Address;
         for (const MCInst &MI : TheFinding.Match.Replacement) {
-            printDiffLine(Dec, FindingLineKind::Added, false, AddressWidth, 0, AddedAddress, MI);
+            printDiffLine(Out, Dec, FindingLineKind::Added, false, AddressWidth, 0, AddedAddress,
+                          MI);
             AddedAddress += TD.getInstSize(MI);
         }
     } else {
@@ -186,8 +189,8 @@ void printFinding(const TargetDescription &TD, const Decoder &Dec, const Scanned
             switch (Op.K) {
             case DiffOp::Kind::Keep: {
                 const MCInst &Inst = OldInsts[Op.OldIdx];
-                printDiffLine(Dec, FindingLineKind::Kept, true, AddressWidth, OldCursor, NewCursor,
-                              Inst);
+                printDiffLine(Out, Dec, FindingLineKind::Kept, true, AddressWidth, OldCursor,
+                              NewCursor, Inst);
                 const uint64_t Size = TD.getInstSize(Inst);
                 OldCursor += Size;
                 NewCursor += Size;
@@ -195,15 +198,15 @@ void printFinding(const TargetDescription &TD, const Decoder &Dec, const Scanned
             }
             case DiffOp::Kind::Remove: {
                 const MCInst &Inst = OldInsts[Op.OldIdx];
-                printDiffLine(Dec, FindingLineKind::Removed, true, AddressWidth, OldCursor,
+                printDiffLine(Out, Dec, FindingLineKind::Removed, true, AddressWidth, OldCursor,
                               NewCursor, Inst);
                 OldCursor += TD.getInstSize(Inst);
                 break;
             }
             case DiffOp::Kind::Insert: {
                 const MCInst &Inst = TheFinding.Match.Replacement[Op.NewIdx];
-                printDiffLine(Dec, FindingLineKind::Added, true, AddressWidth, OldCursor, NewCursor,
-                              Inst);
+                printDiffLine(Out, Dec, FindingLineKind::Added, true, AddressWidth, OldCursor,
+                              NewCursor, Inst);
                 NewCursor += TD.getInstSize(Inst);
                 break;
             }
@@ -211,19 +214,19 @@ void printFinding(const TargetDescription &TD, const Decoder &Dec, const Scanned
         }
     }
 
-    outs() << '\n';
+    Out << '\n';
 }
 
-void printRegionWarnings(StringRef RegionName, const ScannedRegion &Region,
+void printRegionWarnings(raw_ostream &Err, StringRef RegionName, const ScannedRegion &Region,
                          const RegionSummary &Summary) {
     Region.forEachGap([&](uint64_t Begin, uint64_t End) {
-        WithColor::warning(errs(), "loonglint")
+        WithColor::warning(Err, "loonglint")
             << opts::InputFile << ':' << RegionName << ": skipped undecodable words in ["
             << format_hex(Begin, 0) << ", " << format_hex(End, 0) << ")\n";
     });
 
     if (Summary.TrailingBytes)
-        WithColor::warning(errs(), "loonglint")
+        WithColor::warning(Err, "loonglint")
             << opts::InputFile << ':' << RegionName << ": ignored " << Summary.TrailingBytes
             << " trailing bytes at " << format_hex(Summary.TrailingAddress, 0) << '\n';
 }
