@@ -656,18 +656,20 @@ One base-plus-index addition followed by a zero-offset load folds into the index
 ld.[bhw] Rd, Rj, Si12
 bstrpick.d Rd, Rd, {7,15,31}, 0
 # ->
-ld.{bu,hu,wu} Rd, Rj, Si12   # LA64
+ld.[bhw]u Rd, Rj, Si12   # LA64
 
 # on LA32, ld.[bh] + bstrpick.w Rd, Rd, {7,15}, 0 -> ld.{bu,hu}
 ```
 
 #### Constraints
 
-`BSTRPICK.D` on LA64; `BSTRPICK.W` on LA32 (`BSTRPICK.W` sign-extends on LA64 and would not zero-extend there).
+`BSTRPICK.D` picks on LA64; `BSTRPICK.W` picks on LA32.
 
 * The `BSTRPICK` must extract the full loaded low field (`msb` of 7/15/31 with `lsb = 0`) and overwrite the load destination.
 
 Extracting the loaded low field with `BSTRPICK` is exactly what the unsigned loads `LD.BU`/`LD.HU`/`LD.WU` produce.
+
+Note that this differs from `UnsignedLoadPickRule`, since this only cares about signed loads.
 
 #### Evidence
 
@@ -676,21 +678,23 @@ Extracting the loaded low field with `BSTRPICK` is exactly what the unsigned loa
 ### `UnsignedLoadPickRule` (`loongarch:memory/unsigned-load-pick`)
 
 ```asm
-ld.bu Rd, Rj, Si12
-bstrpick.d Rd, Rd, 7, 0  # LA64
+ld.[bhw]u Rd, Rj, Si12
+bstrpick.d Rd, Rd, {7,15,31}, 0  # LA64
 # ->
-ld.bu Rd, Rj, Si12
+ld.[bhw]u Rd, Rj, Si12
 
-# On LA32 the pick is bstrpick.w Rd, Rd, {7,15}, 0 after ld.{bu,hu}.
+# on LA32, ld.[bh]u + bstrpick.w Rd, Rd, {7,15}, 0 -> ld.{bu,hu}
 ```
 
 #### Constraints
 
-`BSTRPICK.D` picks on LA64; `BSTRPICK.W` picks on LA32. On LA32 `BSTRPICK.W` zero-extends the field across the whole 32-bit GRLEN.
+`BSTRPICK.D` picks on LA64; `BSTRPICK.W` picks on LA32.
 
-* The `BSTRPICK` must extract exactly the loaded width (`msb` of 7/15/31 with `lsb = 0`) and overwrite the load destination.
+* The `BSTRPICK` must extract the full loaded low field (`msb` of 7/15/31 with `lsb = 0`) and overwrite the load destination.
 
 An unsigned load already produces the zero-extended field, so a full-width `BSTRPICK` of the same field rewrites the same value and can be deleted.
+
+Note that this differs from `LoadZeroExtendRule`, since this only cares about unsigned loads.
 
 ### `ZeroCompareBranchRule` (`loongarch:control/zero-compare-branch`)
 
