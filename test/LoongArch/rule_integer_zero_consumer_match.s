@@ -5,8 +5,8 @@
 # RUN: ld.lld --entry=_start %t.o -o %t.exe
 # RUN: not loonglint --filter '^loongarch:integer/zero-consumer$' %t.exe | FileCheck %s
 
-# CHECK: 13 finding(s)
-# CHECK: 13 loongarch:integer/zero-consumer
+# CHECK: 14 finding(s)
+# CHECK: 14 loongarch:integer/zero-consumer
 
 .text
 .globl _start
@@ -42,3 +42,6 @@ _start:
   add.w $a6, $a6, $a7
   xor $t4, $a6, $a6
   st.w $t4, $a0, 8
+  add.d $t0, $a1, $a1
+  andi $t0, $t0, 1
+  st.w $t0, $a0, 12

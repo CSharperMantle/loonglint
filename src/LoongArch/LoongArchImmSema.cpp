@@ -163,9 +163,10 @@ KnownBits LoongArchImmSema::computeKnownBits(const MCInst &Inst, MCRegister Writ
 
     switch (Inst.getOpcode()) {
     case LoongArch::ADD_W:
-        return fromW(KnownBits::add(toW(readReg(1)), toW(readReg(2))));
+        return fromW(
+            KnownBits::add(toW(readReg(1)), toW(readReg(2)), false, false, getReg(1) == getReg(2)));
     case LoongArch::ADD_D:
-        return KnownBits::add(readReg(1), readReg(2));
+        return KnownBits::add(readReg(1), readReg(2), false, false, getReg(1) == getReg(2));
     case LoongArch::SUB_W:
         if (getReg(1) == getReg(2)) {
             return fromW(makeIConst(32, 0));

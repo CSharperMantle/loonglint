@@ -41,3 +41,9 @@ _start:
   nop
   nop
   st.w $t4, $t1, 20
+  add.d $t2, $a1, $a2
+  andi $t2, $t2, 1
+  st.w $t2, $t1, 24
+  add.d $t3, $a1, $a1
+  andi $t3, $t3, 3
+  st.w $t3, $t1, 32
