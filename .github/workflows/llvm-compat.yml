@@ -2,7 +2,7 @@ name: LLVM main compat check
 
 on:
   schedule:
-    - cron: '21 07 * * 1'
+    - cron: '21 07 * * *'
   workflow_dispatch:
 
 permissions:
