@@ -110,7 +110,7 @@ void ImmEngine::State::provenanceAt(MCRegister Reg, unsigned Cell, uint64_t Base
 // ImmEngine
 
 ImmEngine::ImmEngine(const ScannedRegion &Region, const ImmSema &IS, unsigned Depth)
-    : Region(Region), State(IS, Depth) {}
+    : Region(Region), IS(IS), State(IS, Depth) {}
 
 void ImmEngine::advanceTo(unsigned Cell) const {
     const DisassemblerTarget &DT = Region.DT;
@@ -144,27 +144,35 @@ void ImmEngine::advanceTo(unsigned Cell) const {
     }
 }
 
-KnownBits ImmEngine::queryAfter(MCRegister Reg, uint64_t Address) const {
+unsigned ImmEngine::cellIndexAt(uint64_t Address) const {
     const unsigned CellSize = Region.DT.getCellSize();
     assert(Address >= Region.Address && (Address - Region.Address) % CellSize == 0 &&
            "Query address is misaligned or outside the region");
     const uint64_t Offset = Address - Region.Address;
     assert(Offset / CellSize < Region.CellCount && "Query address is past the region end");
-    const unsigned CellIndex = static_cast<unsigned>(Offset / CellSize);
-    advanceTo(CellIndex);
-    return State.valueAt(Reg, CellIndex);
+    return static_cast<unsigned>(Offset / CellSize);
 }
 
-void ImmEngine::provenanceAfter(MCRegister Reg, uint64_t Address,
+KnownBits ImmEngine::query(MCRegister Reg, uint64_t Address) const {
+    const unsigned Cell = cellIndexAt(Address);
+    if (!Region.Boundaries.test(Cell)) {
+        advanceTo(Cell - 1);
+        return State.valueAt(Reg, Cell - 1);
+    }
+    if (const auto Intrinsic = IS.getIntrinsicValue(Reg))
+        return *Intrinsic;
+    return KnownBits();
+}
+
+void ImmEngine::queryProvenance(MCRegister Reg, uint64_t Address,
                                 SmallVectorImpl<uint64_t> &Out) const {
-    const unsigned CellSize = Region.DT.getCellSize();
-    assert(Address >= Region.Address && (Address - Region.Address) % CellSize == 0 &&
-           "Query address is misaligned or outside the region");
-    const uint64_t Offset = Address - Region.Address;
-    assert(Offset / CellSize < Region.CellCount && "Query address is past the region end");
-    const unsigned CellIndex = static_cast<unsigned>(Offset / CellSize);
-    advanceTo(CellIndex);
-    State.provenanceAt(Reg, CellIndex, Region.Address, CellSize, Out);
+    const unsigned Cell = cellIndexAt(Address);
+    if (!Region.Boundaries.test(Cell)) {
+        advanceTo(Cell - 1);
+        State.provenanceAt(Reg, Cell - 1, Region.Address, Region.DT.getCellSize(), Out);
+        return;
+    }
+    Out.clear();
 }
 
 } // namespace loonglint

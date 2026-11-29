@@ -53,25 +53,24 @@ StringRef ZeroConsumerRule::getDescription() const {
 }
 
 unsigned ZeroConsumerRule::getInstructionCount() const {
-    return 2;
+    return 1;
 }
 
 std::optional<Rule::Match> ZeroConsumerRule::match(ArrayRef<Instruction> Instructions,
                                                    const Context &Ctx) const {
-    assert(Instructions.size() == 2 && "integer/zero-consumer requires two instructions");
+    assert(Instructions.size() == 1 && "integer/zero-consumer requires one instruction");
 
-    const Instruction &I0 = Instructions[0];
-    const Instruction &I1 = Instructions[1];
-    const MCInst &S = I1.Inst;
+    const Instruction &I = Instructions[0];
 
-    if (is_contained(OpcodeBlacklist, S.getOpcode())) {
+    if (is_contained(OpcodeBlacklist, I.Inst.getOpcode())) {
         return std::nullopt;
     }
 
-    const MCInstrDesc &MID = Ctx.MII.get(S.getOpcode());
+    const MCInstrDesc &MID = Ctx.MII.get(I.Inst.getOpcode());
 
-    MCInst Swapped = S;
+    MCInst Swapped = I.Inst;
     bool Changed = false;
+    SmallVector<uint64_t> SeeAlso;
     // For each operand...
     for (const auto [Idx, MOI] : enumerate(MID.operands())) {
         // ...that is a use, ...
@@ -89,20 +88,28 @@ std::optional<Rule::Match> ZeroConsumerRule::match(ArrayRef<Instruction> Instruc
         // ...and its slot can house the zero register...
         if (!Ctx.MRI.getRegClass(MOI.RegClass).contains(LoongArch::R0))
             continue;
-        // ...and if the span-local value after executing in is 0...
-        const KnownBits Value = Ctx.IE.queryAfter(Op.getReg(), I0.Address);
+        // ...and if the span-local value at this location is 0...
+        const KnownBits Value = Ctx.IE.query(Op.getReg(), I.Address);
         if (!Value.isConstant() || !Value.getConstant().isZero())
             continue;
+        const MCRegister Rd = Op.getReg();
         // ...then plug $zero in.
         Op.setReg(LoongArch::R0);
         Changed = true;
+
+        SmallVector<uint64_t> Provenance;
+        Ctx.IE.queryProvenance(Rd, I.Address, Provenance);
+        SeeAlso.append(Provenance.begin(), Provenance.end());
     }
     if (!Changed)
         return std::nullopt;
 
+    sort(SeeAlso);
+    SeeAlso.erase(unique(SeeAlso), SeeAlso.end());
+
     Rule::Match Result;
-    Result.Replacement.emplace_back(I0.Inst);
     Result.Replacement.emplace_back(Swapped);
+    Result.SeeAlso = std::move(SeeAlso);
     return Result;
 }
 

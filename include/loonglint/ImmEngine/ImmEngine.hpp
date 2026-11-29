@@ -35,8 +35,10 @@ class ImmEngine {
 
     ImmEngine(const ScannedRegion &Region, const ImmSema &IS, unsigned Depth);
 
-    llvm::KnownBits queryAfter(llvm::MCRegister Reg, uint64_t Address) const;
-    void provenanceAfter(llvm::MCRegister Reg, uint64_t Address,
+    // Query the known bits of |Reg| before executing the instruction at |Address|.
+    llvm::KnownBits query(llvm::MCRegister Reg, uint64_t Address) const;
+    // Query the provenance of known bits of |Reg| before executing the instruction at |Address|.
+    void queryProvenance(llvm::MCRegister Reg, uint64_t Address,
                          llvm::SmallVectorImpl<uint64_t> &Out) const;
 
   private:
@@ -78,8 +80,10 @@ class ImmEngine {
     };
 
     void advanceTo(unsigned Cell) const;
+    unsigned cellIndexAt(uint64_t Address) const;
 
     const ScannedRegion &Region;
+    const ImmSema &IS;
     mutable State State;
 };
 
