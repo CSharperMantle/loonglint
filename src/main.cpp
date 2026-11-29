@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "loonglint/ArchSpec.hpp"
+#include "loonglint/Decoder.hpp"
 #include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/FunctionSymbols.hpp"
 #include "loonglint/Printing.hpp"
@@ -199,10 +200,14 @@ static bool validateOptions() {
     return true;
 }
 
-static Expected<StatsReport> lintRegion(const RuleManager &Manager, DisassemblerTarget &DT,
-                                        StringRef Name, ArrayRef<uint8_t> Bytes, uint64_t Address,
-                                        const FunctionSymbols *FS = nullptr) {
-    Expected<ScannedRegion> Region = ScannedRegion::create(DT, Bytes, Address);
+static Expected<Decoder> makeDecoder(const DisassemblerTarget &DT) {
+    return Decoder::create(DT, WithColor(outs(), raw_ostream::SAVEDCOLOR).colorsEnabled());
+}
+
+static Expected<StatsReport> lintRegion(const RuleManager &Manager, const DisassemblerTarget &DT,
+                                        const Decoder &Dec, StringRef Name, ArrayRef<uint8_t> Bytes,
+                                        uint64_t Address, const FunctionSymbols *FS = nullptr) {
+    Expected<ScannedRegion> Region = ScannedRegion::create(DT, Dec, Bytes, Address);
     if (auto E = Region.takeError())
         return E;
 
@@ -211,7 +216,7 @@ static Expected<StatsReport> lintRegion(const RuleManager &Manager, Disassembler
 
     StatsReport SR(Manager);
     Expected<uint64_t> FindingCount = Region->runRules(Manager, [&](const Finding &F) {
-        printFinding(DT, *Region, Name, FS, F);
+        printFinding(DT, Dec, *Region, Name, FS, F);
         SR.addRuleHit(F.MatchedRule);
     });
     if (auto E = FindingCount.takeError())
@@ -244,8 +249,12 @@ static Expected<StatsReport> lintRaw(MemoryBufferRef Buffer, const RuleFilter &F
     if (auto E = DT.takeError())
         return E;
 
+    Expected<Decoder> Dec = makeDecoder(*DT);
+    if (auto E = Dec.takeError())
+        return E;
+
     RuleManager Manager(*DT, Filter);
-    return lintRegion(Manager, *DT, "<raw>", arrayRefFromStringRef(Buffer.getBuffer()),
+    return lintRegion(Manager, *DT, *Dec, "<raw>", arrayRefFromStringRef(Buffer.getBuffer()),
                       opts::BaseAddress);
 }
 
@@ -282,7 +291,10 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
     if (auto E = DT.takeError())
         return E;
 
-    DT->setABIVersion(TheELF->getEIdentABIVersion());
+    Expected<Decoder> Dec = makeDecoder(*DT);
+    if (auto E = Dec.takeError())
+        return E;
+    Dec->setABIVersion(TheELF->getEIdentABIVersion());
 
     RuleManager Manager(*DT, Filter);
 
@@ -313,7 +325,7 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
 
         HasCode = true;
         Expected<StatsReport> RegionSR = lintRegion(
-            Manager, *DT, *Name, arrayRefFromStringRef(*Contents), Section.getAddress(), &FS);
+            Manager, *DT, *Dec, *Name, arrayRefFromStringRef(*Contents), Section.getAddress(), &FS);
         if (auto E = RegionSR.takeError())
             return E;
 

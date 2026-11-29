@@ -51,6 +51,7 @@ endif()
 
 set(LOONGLINT_ENGINE_SOURCES
   src/ArchSpec.cpp
+  src/Decoder.cpp
   src/DisassemblerTarget.cpp
   src/FunctionSymbols.cpp
   src/ImmEngine/ImmEngine.cpp

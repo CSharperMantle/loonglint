@@ -6,12 +6,12 @@
 
 #include "llvm/MC/MCTargetOptions.h"
 #include "llvm/MC/TargetRegistry.h"
-#include "llvm/Support/raw_ostream.h"
 #include "llvm/TargetParser/Triple.h"
 
 #include <cassert>
 #include <memory>
 #include <string>
+#include <utility>
 
 using namespace llvm;
 
@@ -26,42 +26,29 @@ Expected<DisassemblerTarget> DisassemblerTarget::create(const ArchSpec &AS) {
         return createStringError("cannot find target '%s': %s", TheTriple.str().c_str(),
                                  Error.c_str());
 
-    DisassemblerTarget DT(AS);
-
-    DT.MRI.reset(TheTarget->createMCRegInfo(TheTriple));
-    if (!DT.MRI)
+    auto MRI = std::unique_ptr<MCRegisterInfo>(TheTarget->createMCRegInfo(TheTriple));
+    if (!MRI)
         return createStringError("cannot initialize MCRegisterInfo");
 
-    DT.MII.reset(TheTarget->createMCInstrInfo());
-    if (!DT.MII)
+    auto MII = std::unique_ptr<MCInstrInfo>(TheTarget->createMCInstrInfo());
+    if (!MII)
         return createStringError("cannot initialize MCInstrInfo");
 
-    DT.MAI.reset(TheTarget->createMCAsmInfo(*DT.MRI, TheTriple, MCTargetOptions()));
-    if (!DT.MAI)
-        return createStringError("cannot initialize MCAsmInfo");
-
     const MCSubtarget Subtarget = AS.getMCSubtarget();
-    DT.MSTI.reset(TheTarget->createMCSubtargetInfo(TheTriple, Subtarget.CPU, Subtarget.Features));
-    if (!DT.MSTI)
+    auto MSTI = std::unique_ptr<MCSubtargetInfo>(
+        TheTarget->createMCSubtargetInfo(TheTriple, Subtarget.CPU, Subtarget.Features));
+    if (!MSTI)
         return createStringError("cannot initialize MCSubtargetInfo");
 
-    DT.Ctx = std::make_unique<MCContext>(TheTriple, *DT.MAI, *DT.MRI, *DT.MSTI);
+    DisassemblerTarget DT(AS, *TheTarget);
+    DT.MCTOpts = std::make_unique<MCTargetOptions>();
+    DT.MRI = std::move(MRI);
+    DT.MII = std::move(MII);
+    DT.MSTI = std::move(MSTI);
 
-    DT.MIA.reset(TheTarget->createMCInstrAnalysis(DT.MII.get()));
-    if (!DT.MIA)
-        return createStringError("cannot initialize MCInstrAnalysis");
-
-    const unsigned AsmPrinterVariant = DT.MAI->getAssemblerDialect();
-    DT.InstPrinter.reset(
-        TheTarget->createMCInstPrinter(TheTriple, AsmPrinterVariant, *DT.MAI, *DT.MII, *DT.MRI));
-    if (!DT.InstPrinter)
-        return createStringError("cannot initialize MCInstPrinter");
-    DT.InstPrinter->setPrintBranchImmAsAddress(true);
-    DT.InstPrinter->setMCInstrAnalysis(DT.MIA.get());
-
-    DT.Disasm.reset(TheTarget->createMCDisassembler(*DT.MSTI, *DT.Ctx));
-    if (!DT.Disasm)
-        return createStringError("cannot initialize MCDisassembler");
+    DT.MAI.reset(TheTarget->createMCAsmInfo(*DT.MRI, TheTriple, *DT.MCTOpts));
+    if (!DT.MAI)
+        return createStringError("cannot initialize MCAsmInfo");
 
     DT.IS = AS.createImmSema(DT.getContext());
     if (!DT.IS)
@@ -70,20 +57,20 @@ Expected<DisassemblerTarget> DisassemblerTarget::create(const ArchSpec &AS) {
     return DT;
 }
 
-std::optional<DecodedInstruction> DisassemblerTarget::decodeInst(ArrayRef<uint8_t> Bytes,
-                                                                 uint64_t Address) const {
-    const unsigned CellSize = AS.getCellSize();
-    if (Bytes.size() < CellSize)
-        return std::nullopt;
+TargetContext DisassemblerTarget::getContext() const {
+    return {*MII, *MRI, *MAI, *MSTI};
+}
 
-    MCInst Instr;
-    uint64_t Size = 0;
-    if (Disasm->getInstruction(Instr, Size, Bytes, Address, nulls()) != MCDisassembler::Success)
-        return std::nullopt;
-    assert(Size >= CellSize && Size % CellSize == 0 && Size <= Bytes.size() &&
-           "decoder reported a length that is not a whole number of cells");
+const ArchSpec &DisassemblerTarget::getArchSpec() const {
+    return AS;
+}
 
-    return DecodedInstruction{std::move(Instr), static_cast<unsigned>(Size)};
+const Target &DisassemblerTarget::getTarget() const {
+    return TheTarget;
+}
+
+ImmSema &DisassemblerTarget::getImmSema() const {
+    return *IS;
 }
 
 unsigned DisassemblerTarget::getCellSize() const {
@@ -92,22 +79,6 @@ unsigned DisassemblerTarget::getCellSize() const {
 
 unsigned DisassemblerTarget::getInstSize(const MCInst &MI) const {
     return MII->get(MI.getOpcode()).getSize();
-}
-
-TargetContext DisassemblerTarget::getContext() const {
-    return {*MII, *MRI, *MIA};
-}
-
-void DisassemblerTarget::setABIVersion(unsigned Version) {
-    Disasm->setABIVersion(Version);
-}
-
-void DisassemblerTarget::setUseColor(bool UseColor) {
-    InstPrinter->setUseColor(UseColor);
-}
-
-void DisassemblerTarget::printInst(const MCInst &MI, uint64_t Address, raw_ostream &Output) const {
-    InstPrinter->printInst(&MI, Address, "", *MSTI, Output);
 }
 
 } // namespace loonglint

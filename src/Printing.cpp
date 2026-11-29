@@ -2,6 +2,7 @@
 
 #include "loonglint/Printing.hpp"
 
+#include "loonglint/Decoder.hpp"
 #include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/FunctionSymbols.hpp"
 #include "loonglint/InstDiff.hpp"
@@ -45,11 +46,10 @@ static raw_ostream::Colors lineColor(FindingLineKind Kind) {
     llvm_unreachable("unhandled finding line kind");
 }
 
-static void printDiffLine(DisassemblerTarget &DT, FindingLineKind Kind, bool SideBySideAddress,
+static void printDiffLine(const Decoder &Dec, FindingLineKind Kind, bool SideBySideAddress,
                           unsigned AddressWidth, uint64_t OldAddress, uint64_t NewAddress,
                           const MCInst &Inst) {
     WithColor LineColor(outs(), lineColor(Kind));
-    DT.setUseColor(LineColor.colorsEnabled());
     LineColor << '\t';
     switch (Kind) {
     case FindingLineKind::SeeAlso:
@@ -89,17 +89,17 @@ static void printDiffLine(DisassemblerTarget &DT, FindingLineKind Kind, bool Sid
     switch (Kind) {
     case FindingLineKind::SeeAlso:
     case FindingLineKind::Removed:
-        DT.printInst(Inst, OldAddress, LineColor);
+        Dec.printInst(Inst, OldAddress, LineColor);
         break;
     case FindingLineKind::Kept: // FIXME: We can't really decide this.
     case FindingLineKind::Added:
-        DT.printInst(Inst, NewAddress, LineColor);
+        Dec.printInst(Inst, NewAddress, LineColor);
         break;
     }
     outs() << '\n';
 }
 
-static void printSeeAlso(DisassemblerTarget &DT, const ScannedRegion &Region,
+static void printSeeAlso(const Decoder &Dec, const ScannedRegion &Region,
                          ArrayRef<uint64_t> Addresses, bool SideBySideAddress,
                          unsigned AddressWidth) {
     std::optional<uint64_t> PrevEnd;
@@ -116,14 +116,14 @@ static void printSeeAlso(DisassemblerTarget &DT, const ScannedRegion &Region,
             // Print ellipsis for any non-contiguous regions. Just align with printDiffLine()'s
             // markers.
             outs() << "\t  ...\n";
-        printDiffLine(DT, FindingLineKind::SeeAlso, SideBySideAddress, AddressWidth, Address,
+        printDiffLine(Dec, FindingLineKind::SeeAlso, SideBySideAddress, AddressWidth, Address,
                       Address, Inst);
         PrevEnd = Address + Offset;
     }
 }
 
-void printFinding(DisassemblerTarget &DT, const ScannedRegion &Region, StringRef RegionName,
-                  const FunctionSymbols *FS, const Finding &TheFinding) {
+void printFinding(const DisassemblerTarget &DT, const Decoder &Dec, const ScannedRegion &Region,
+                  StringRef RegionName, const FunctionSymbols *FS, const Finding &TheFinding) {
     const uint64_t Address = TheFinding.Instructions.front().Address;
 
     const auto *const Entry = (!opts::NoFunctionLabels && FS) ? FS->find(Address) : nullptr;
@@ -170,13 +170,13 @@ void printFinding(DisassemblerTarget &DT, const ScannedRegion &Region, StringRef
                    [&](uint64_t Acc, const MCInst &MI) { return Acc + DT.getInstSize(MI); }));
     const unsigned AddressWidth = MaxAddress > UINT64_C(0xffffffff) ? 18U : 10U;
 
-    printSeeAlso(DT, Region, TheFinding.Match.SeeAlso, HasKeptRegion, AddressWidth);
+    printSeeAlso(Dec, Region, TheFinding.Match.SeeAlso, HasKeptRegion, AddressWidth);
     if (!HasKeptRegion) {
         for (const auto &I : TheFinding.Instructions)
-            printDiffLine(DT, FindingLineKind::Removed, false, AddressWidth, I.Address, 0, I.Inst);
+            printDiffLine(Dec, FindingLineKind::Removed, false, AddressWidth, I.Address, 0, I.Inst);
         uint64_t AddedAddress = Address;
         for (const MCInst &MI : TheFinding.Match.Replacement) {
-            printDiffLine(DT, FindingLineKind::Added, false, AddressWidth, 0, AddedAddress, MI);
+            printDiffLine(Dec, FindingLineKind::Added, false, AddressWidth, 0, AddedAddress, MI);
             AddedAddress += DT.getInstSize(MI);
         }
     } else {
@@ -186,7 +186,7 @@ void printFinding(DisassemblerTarget &DT, const ScannedRegion &Region, StringRef
             switch (Op.K) {
             case DiffOp::Kind::Keep: {
                 const MCInst &Inst = OldInsts[Op.OldIdx];
-                printDiffLine(DT, FindingLineKind::Kept, true, AddressWidth, OldCursor, NewCursor,
+                printDiffLine(Dec, FindingLineKind::Kept, true, AddressWidth, OldCursor, NewCursor,
                               Inst);
                 const uint64_t Size = DT.getInstSize(Inst);
                 OldCursor += Size;
@@ -195,14 +195,14 @@ void printFinding(DisassemblerTarget &DT, const ScannedRegion &Region, StringRef
             }
             case DiffOp::Kind::Remove: {
                 const MCInst &Inst = OldInsts[Op.OldIdx];
-                printDiffLine(DT, FindingLineKind::Removed, true, AddressWidth, OldCursor,
+                printDiffLine(Dec, FindingLineKind::Removed, true, AddressWidth, OldCursor,
                               NewCursor, Inst);
                 OldCursor += DT.getInstSize(Inst);
                 break;
             }
             case DiffOp::Kind::Insert: {
                 const MCInst &Inst = TheFinding.Match.Replacement[Op.NewIdx];
-                printDiffLine(DT, FindingLineKind::Added, true, AddressWidth, OldCursor, NewCursor,
+                printDiffLine(Dec, FindingLineKind::Added, true, AddressWidth, OldCursor, NewCursor,
                               Inst);
                 NewCursor += DT.getInstSize(Inst);
                 break;

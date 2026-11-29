@@ -3,6 +3,8 @@
 #include "loonglint/RuleManager.hpp"
 
 #include "loonglint/ArchSpec.hpp"
+#include "loonglint/Decoder.hpp"
+#include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/ImmEngine/ImmEngine.hpp"
 
 #include "llvm/ADT/STLExtras.h"
@@ -23,7 +25,7 @@ namespace loonglint {
 
 RuleManager::RuleManager(const DisassemblerTarget &DT, const RuleFilter &Filter)
     : DT(DT), Filter(Filter) {
-    for (std::unique_ptr<Rule> &R : DT.AS.createRules())
+    for (std::unique_ptr<Rule> &R : DT.getArchSpec().createRules())
         registerRule(std::move(R));
 }
 
@@ -34,8 +36,8 @@ unsigned RuleManager::getMaxInstCount() const {
 }
 
 uint64_t RuleManager::runWindow(ArrayRef<Instruction> Window, FindingHandler HandleFinding,
-                                const ImmEngine &IE) const {
-    const Rule::Context Ctx(DT, IE);
+                                const ImmEngine &IE, const Decoder &Dec) const {
+    const Rule::Context Ctx(DT.getContext(), Dec.getMIA(), IE);
     uint64_t FindingCount = 0;
     for (const auto &R : getRules()) {
         const unsigned InstructionCount = R.getInstructionCount();

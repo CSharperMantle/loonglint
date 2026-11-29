@@ -3,6 +3,7 @@
 #ifndef LOONGLINT_RULEMANAGER_HPP
 #define LOONGLINT_RULEMANAGER_HPP
 
+#include "loonglint/DisassemblerTarget.hpp"
 #include "loonglint/Rule.hpp"
 #include "loonglint/RuleFilter.hpp"
 
@@ -16,6 +17,8 @@
 
 namespace loonglint {
 
+class Decoder;
+class DisassemblerTarget;
 class ImmEngine;
 
 struct Finding {
@@ -37,7 +40,7 @@ class RuleManager final {
     unsigned getMaxInstCount() const;
 
     uint64_t runWindow(llvm::ArrayRef<Instruction> Window, FindingHandler HandleFinding,
-                       const ImmEngine &IE) const;
+                       const ImmEngine &IE, const Decoder &Dec) const;
 
   private:
     void registerRule(std::unique_ptr<Rule> NewRule);

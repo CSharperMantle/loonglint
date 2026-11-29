@@ -2,6 +2,7 @@
 
 #include "loonglint/ScannedRegion.hpp"
 
+#include "loonglint/Decoder.hpp"
 #include "loonglint/ImmEngine/ImmEngine.hpp"
 
 #include "llvm/ADT/SmallVector.h"
@@ -19,20 +20,21 @@ using namespace llvm;
 
 namespace loonglint {
 
-ScannedRegion::ScannedRegion(const DisassemblerTarget &DT, ArrayRef<uint8_t> Bytes,
-                             uint64_t Address, size_t CellCount, uint64_t TrailingBytes)
-    : DT(DT), Bytes(Bytes), Address(Address), CellCount(CellCount), Starts(CellCount),
+ScannedRegion::ScannedRegion(const DisassemblerTarget &DT, const Decoder &Dec,
+                             ArrayRef<uint8_t> Bytes, uint64_t Address, size_t CellCount,
+                             uint64_t TrailingBytes)
+    : DT(DT), Dec(Dec), Bytes(Bytes), Address(Address), CellCount(CellCount), Starts(CellCount),
       Boundaries(static_cast<unsigned>(CellCount + 1)), TrailingBytes(TrailingBytes) {
     Boundaries.set(0);
     Boundaries.set(static_cast<unsigned>(CellCount));
 }
 
 std::optional<DecodedInstruction> ScannedRegion::decodeAtOffset(uint64_t Offset) const {
-    return DT.decodeInst(Bytes.drop_front(Offset), Address + Offset);
+    return Dec.decodeInst(Bytes.drop_front(Offset), Address + Offset);
 }
 
-Expected<ScannedRegion> ScannedRegion::create(const DisassemblerTarget &DT, ArrayRef<uint8_t> Bytes,
-                                              uint64_t Address) {
+Expected<ScannedRegion> ScannedRegion::create(const DisassemblerTarget &DT, const Decoder &Dec,
+                                              ArrayRef<uint8_t> Bytes, uint64_t Address) {
     if (Bytes.size() > std::numeric_limits<uint64_t>::max() - Address)
         return createStringError("decode address range overflows");
 
@@ -41,9 +43,10 @@ Expected<ScannedRegion> ScannedRegion::create(const DisassemblerTarget &DT, Arra
     if (CellCount > static_cast<size_t>(std::numeric_limits<unsigned>::max() - 1U))
         return createStringError("region contains too many instruction words");
 
-    ScannedRegion Region(DT, Bytes, Address, CellCount, Bytes.size() - FullSize);
+    ScannedRegion Region(DT, Dec, Bytes, Address, CellCount, Bytes.size() - FullSize);
     const uint64_t EndAddress = Address + FullSize;
-    MCInstrAnalysis &MIA = *DT.MIA;
+    const TargetContext TC = DT.getContext();
+    MCInstrAnalysis &MIA = Dec.getMIA();
     MIA.resetState();
 
     size_t Pos = 0;
@@ -77,7 +80,7 @@ Expected<ScannedRegion> ScannedRegion::create(const DisassemblerTarget &DT, Arra
         if (IsCall || IsTerminator)
             Region.Boundaries.set(CellIndex + 1);
 
-        MIA.updateState(Inst, DT.MSTI.get(), InstAddress);
+        MIA.updateState(Inst, &TC.MSTI, InstAddress);
         Pos += Size;
     }
 
@@ -131,8 +134,9 @@ Expected<uint64_t> ScannedRegion::runRules(const RuleManager &Manager,
     if (MaxInstCount == 0)
         return 0;
 
-    const unsigned MaxCellsPerInst = DT.MAI->getMaxInstLength(DT.MSTI.get()) / DT.getCellSize();
-    const ImmEngine IE(*this, *DT.IS, Manager.getMaxInstCount() * MaxCellsPerInst);
+    const TargetContext TC = DT.getContext();
+    const unsigned MaxCellsPerInst = TC.MAI.getMaxInstLength(&TC.MSTI) / DT.getCellSize();
+    const ImmEngine IE(*this, DT.getImmSema(), Manager.getMaxInstCount() * MaxCellsPerInst);
 
     SmallVector<Instruction> Window;
     Window.reserve(MaxInstCount);
@@ -175,7 +179,7 @@ Expected<uint64_t> ScannedRegion::runRules(const RuleManager &Manager,
                Window.front().Address == Address + StartCell * DT.getCellSize() &&
                "bounded instruction window lost synchronization");
 
-        FindingCount += Manager.runWindow(Window, HandleFinding, IE);
+        FindingCount += Manager.runWindow(Window, HandleFinding, IE, Dec);
 
         Window.erase(Window.begin());
     }

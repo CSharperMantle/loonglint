@@ -19,6 +19,8 @@
 
 namespace loonglint {
 
+class Decoder;
+
 using GapHandler = llvm::function_ref<void(uint64_t Begin, uint64_t End)>;
 
 struct RegionSummary {
@@ -30,7 +32,7 @@ struct RegionSummary {
 
 class ScannedRegion {
   public:
-    static llvm::Expected<ScannedRegion> create(const DisassemblerTarget &DT,
+    static llvm::Expected<ScannedRegion> create(const DisassemblerTarget &DT, const Decoder &Dec,
                                                 llvm::ArrayRef<uint8_t> Bytes, uint64_t Address);
 
     llvm::Expected<uint64_t> runRules(const RuleManager &Manager,
@@ -43,12 +45,13 @@ class ScannedRegion {
   private:
     friend class ImmEngine;
 
-    ScannedRegion(const DisassemblerTarget &DT, llvm::ArrayRef<uint8_t> Bytes, uint64_t Address,
-                  size_t CellCount, uint64_t TrailingBytes);
+    ScannedRegion(const DisassemblerTarget &DT, const Decoder &Dec, llvm::ArrayRef<uint8_t> Bytes,
+                  uint64_t Address, size_t CellCount, uint64_t TrailingBytes);
 
     std::optional<DecodedInstruction> decodeAtOffset(uint64_t Offset) const;
 
     const DisassemblerTarget &DT;
+    const Decoder &Dec;
     llvm::ArrayRef<uint8_t> Bytes;
     uint64_t Address;
     size_t CellCount;

@@ -10,6 +10,7 @@
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/MC/MCInst.h"
+#include "llvm/MC/MCInstrAnalysis.h"
 
 #include <optional>
 
@@ -21,10 +22,11 @@ class Rule {
   public:
     class Context : public TargetContext {
       public:
+        const llvm::MCInstrAnalysis &MIA;
         const ImmEngine &IE;
 
-        Context(const DisassemblerTarget &DT, const ImmEngine &IE)
-            : TargetContext(DT.getContext()), IE(IE) {}
+        Context(const TargetContext &TC, const llvm::MCInstrAnalysis &MIA, const ImmEngine &IE)
+            : TargetContext(TC), MIA(MIA), IE(IE) {}
     };
 
     struct Match {
