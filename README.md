@@ -41,6 +41,9 @@ The following is a list of optimization opportunities found with the help of Loo
 ### [V8](https://v8.dev/)
 
 * [Change 8680418](https://crrev.com/c/v8/v8/+/8680418): Return early on empty DoubleRegisterList in {Push,Pop}All
+* [Change 8866502](https://crrev.com/c/v8/v8/+/8866502): Use elidable Move in MacroAssembler::MoveObjectAndSlot
+* [Change 8867709](https://crrev.com/c/v8/v8/+/8867709): Delegate large offset adjustment to Ld_wu in PushBacktrack
+* [Change 8868533](https://crrev.com/c/v8/v8/+/8868533): Delegate Add_d(rd, rs, 0) to Move(rd, rs)
 
 ## Installation
 
