@@ -15,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace loonglint {
 
@@ -43,6 +44,8 @@ class ScannedRegion {
 
     ScannedRegion(const DisassemblerTarget &DT, llvm::ArrayRef<uint8_t> Bytes, uint64_t Address,
                   size_t CellCount, uint64_t TrailingBytes);
+
+    std::optional<DecodedInstruction> decodeAtOffset(uint64_t Offset) const;
 
     const DisassemblerTarget &DT;
     llvm::ArrayRef<uint8_t> Bytes;

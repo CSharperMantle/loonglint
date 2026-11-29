@@ -27,6 +27,10 @@ ScannedRegion::ScannedRegion(const DisassemblerTarget &DT, ArrayRef<uint8_t> Byt
     Boundaries.set(static_cast<unsigned>(CellCount));
 }
 
+std::optional<DecodedInstruction> ScannedRegion::decodeAtOffset(uint64_t Offset) const {
+    return DT.decodeInst(Bytes.drop_front(Offset), Address + Offset);
+}
+
 Expected<ScannedRegion> ScannedRegion::create(const DisassemblerTarget &DT, ArrayRef<uint8_t> Bytes,
                                               uint64_t Address) {
     if (Bytes.size() > std::numeric_limits<uint64_t>::max() - Address)
@@ -46,7 +50,7 @@ Expected<ScannedRegion> ScannedRegion::create(const DisassemblerTarget &DT, Arra
     while (Pos + DT.getCellSize() <= FullSize) {
         const unsigned CellIndex = static_cast<unsigned>(Pos / DT.getCellSize());
         const uint64_t InstAddress = Address + Pos;
-        auto Decoded = DT.decodeInst(Bytes.slice(Pos), InstAddress);
+        auto Decoded = Region.decodeAtOffset(Pos);
         if (!Decoded) {
             Region.OpaqueWords.set(CellIndex);
             MIA.resetState();
@@ -145,7 +149,7 @@ Expected<uint64_t> ScannedRegion::runRules(const RuleManager &Manager,
 
             const size_t Offset = NextCell * DT.getCellSize();
             const uint64_t InstructionAddress = Address + Offset;
-            auto Decoded = DT.decodeInst(Bytes.slice(Offset), InstructionAddress);
+            auto Decoded = decodeAtOffset(Offset);
             if (!Decoded)
                 return createStringError("instruction at 0x%llx became undecodable",
                                          static_cast<unsigned long long>(InstructionAddress));

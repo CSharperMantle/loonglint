@@ -106,8 +106,7 @@ void ImmEngine::advanceTo(unsigned Cell) const {
         }
         // Now we have F at the beginning of an actual instruction.
         const uint64_t Offset = static_cast<uint64_t>(F) * CellSize;
-        const uint64_t InstAddress = Region.Address + Offset;
-        const auto Decoded = DT.decodeInst(Region.Bytes.slice(Offset), InstAddress);
+        const auto Decoded = Region.decodeAtOffset(Offset);
         assert(Decoded && "Start cells recorded by ScannedRegion should decode");
         State.transition(std::get<0>(*Decoded));
         State.commit();
