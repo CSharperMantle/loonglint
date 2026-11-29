@@ -23,6 +23,7 @@ class ImmSema {
                                      llvm::SmallVectorImpl<llvm::MCRegister> &Out) const = 0;
     virtual llvm::KnownBits computeKnownBits(const llvm::MCInst &Inst, llvm::MCRegister WrittenReg,
                                              const ImmEngine::KnownBitsProvider &KBP) const = 0;
+    virtual bool readsRegister(const llvm::MCInst &Inst, llvm::MCRegister Reg) const = 0;
 };
 
 } // namespace loonglint

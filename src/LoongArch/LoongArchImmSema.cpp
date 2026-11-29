@@ -141,6 +141,15 @@ void LoongArchImmSema::getWrittenRegisters(const MCInst &Inst,
     }
 }
 
+bool LoongArchImmSema::readsRegister(const MCInst &Inst, MCRegister Reg) const {
+    const MCInstrDesc &MID = MII.get(Inst.getOpcode());
+    for (unsigned I = MID.getNumDefs(); I < MID.getNumOperands(); ++I) {
+        if (Inst.getOperand(I).isReg() && Inst.getOperand(I).getReg() == Reg)
+            return true;
+    }
+    return false;
+}
+
 KnownBits LoongArchImmSema::computeKnownBits(const MCInst &Inst, MCRegister WrittenReg,
                                              const ImmEngine::KnownBitsProvider &KBP) const {
     const auto getReg = [&](unsigned Idx) { // NOLINT(readability-identifier-naming)

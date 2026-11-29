@@ -19,6 +19,7 @@ class RISCVImmSema final : public ImmSema {
                              llvm::SmallVectorImpl<llvm::MCRegister> &Out) const override;
     llvm::KnownBits computeKnownBits(const llvm::MCInst &Inst, llvm::MCRegister WrittenReg,
                                      const ImmEngine::KnownBitsProvider &KBP) const override;
+    bool readsRegister(const llvm::MCInst &Inst, llvm::MCRegister Reg) const override;
 };
 
 } // namespace loonglint::RISCV

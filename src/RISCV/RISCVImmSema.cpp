@@ -34,4 +34,9 @@ KnownBits RISCVImmSema::computeKnownBits(const MCInst &Inst, MCRegister WrittenR
     return KnownBits();
 }
 
+bool RISCVImmSema::readsRegister(const MCInst &Inst, MCRegister Reg) const {
+    // TODO: Implementation
+    return false;
+}
+
 } // namespace loonglint::RISCV
