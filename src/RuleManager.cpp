@@ -44,6 +44,13 @@ uint64_t RuleManager::runWindow(ArrayRef<Instruction> Window, FindingHandler Han
 
         const ArrayRef<Instruction> Instructions(Window.data(), InstructionCount);
         if (std::optional<Rule::Match> Match = R.match(Instructions, Ctx)) {
+            assert(is_sorted(Match->SeeAlso) && "SeeAlso must be ascending");
+            assert(std::adjacent_find(Match->SeeAlso.begin(), Match->SeeAlso.end()) ==
+                       Match->SeeAlso.end() &&
+                   "SeeAlso must be unique");
+            assert(
+                (Match->SeeAlso.empty() || Match->SeeAlso.back() < Instructions.front().Address) &&
+                "SeeAlso must strictly precede the window");
             HandleFinding({R, Instructions, *Match});
             ++FindingCount;
         }

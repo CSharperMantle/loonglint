@@ -35,6 +35,7 @@
 #include <cassert>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -97,7 +98,7 @@ cl::opt<bool> NoFunctionLabels(
 
 using namespace loonglint;
 
-enum class FindingLineKind { Kept, Removed, Added };
+enum class FindingLineKind { Kept, Removed, Added, SeeAlso };
 
 class StatsReport {
   public:
@@ -213,6 +214,7 @@ static bool validateOptions() {
 
 static raw_ostream::Colors lineColor(FindingLineKind Kind) {
     switch (Kind) {
+    case FindingLineKind::SeeAlso:
     case FindingLineKind::Kept:
         return raw_ostream::SAVEDCOLOR;
     case FindingLineKind::Removed:
@@ -230,6 +232,7 @@ static void printDiffLine(DisassemblerTarget &DT, FindingLineKind Kind, bool Sid
     DT.setUseColor(LineColor.colorsEnabled());
     LineColor << '\t';
     switch (Kind) {
+    case FindingLineKind::SeeAlso:
     case FindingLineKind::Kept:
         LineColor << "  ";
         break;
@@ -242,6 +245,7 @@ static void printDiffLine(DisassemblerTarget &DT, FindingLineKind Kind, bool Sid
     }
     if (!SideBySideAddress) {
         switch (Kind) {
+        case FindingLineKind::SeeAlso:
         case FindingLineKind::Removed:
             LineColor << format_hex(OldAddress, AddressWidth);
             break;
@@ -262,12 +266,44 @@ static void printDiffLine(DisassemblerTarget &DT, FindingLineKind Kind, bool Sid
         else
             LineColor << indent(AddressWidth);
     }
-    DT.printInst(Inst, Kind == FindingLineKind::Removed ? OldAddress : NewAddress, LineColor);
+    switch (Kind) {
+    case FindingLineKind::SeeAlso:
+    case FindingLineKind::Removed:
+        DT.printInst(Inst, OldAddress, LineColor);
+        break;
+    case FindingLineKind::Kept: // FIXME: We can't really decide this.
+    case FindingLineKind::Added:
+        DT.printInst(Inst, NewAddress, LineColor);
+        break;
+    }
     outs() << '\n';
 }
 
-static void printFinding(DisassemblerTarget &DT, StringRef RegionName, const FunctionSymbols *FS,
-                         const Finding &TheFinding) {
+static void printSeeAlso(DisassemblerTarget &DT, const ScannedRegion &Region,
+                         ArrayRef<uint64_t> Addresses, bool SideBySideAddress,
+                         unsigned AddressWidth) {
+    std::optional<uint64_t> PrevEnd;
+    for (const uint64_t Address : Addresses) {
+        if (PrevEnd && Address < *PrevEnd)
+            continue;
+        const auto Decoded = Region.decodeAt(Address);
+        if (!Decoded) {
+            PrevEnd.reset();
+            continue;
+        }
+        const auto &[Inst, Offset] = *Decoded;
+        if (PrevEnd && *PrevEnd != Address)
+            // Print ellipsis for any non-contiguous regions. Just align with printDiffLine()'s
+            // markers.
+            outs() << "\t  ...\n";
+        printDiffLine(DT, FindingLineKind::SeeAlso, SideBySideAddress, AddressWidth, Address,
+                      Address, Inst);
+        PrevEnd = Address + Offset;
+    }
+}
+
+static void printFinding(DisassemblerTarget &DT, const ScannedRegion &Region, StringRef RegionName,
+                         const FunctionSymbols *FS, const Finding &TheFinding) {
     const uint64_t Address = TheFinding.Instructions.front().Address;
 
     const auto *const Entry = (!opts::NoFunctionLabels && FS) ? FS->find(Address) : nullptr;
@@ -314,6 +350,7 @@ static void printFinding(DisassemblerTarget &DT, StringRef RegionName, const Fun
                    [&](uint64_t Acc, const MCInst &MI) { return Acc + DT.getInstSize(MI); }));
     const unsigned AddressWidth = MaxAddress > UINT64_C(0xffffffff) ? 18U : 10U;
 
+    printSeeAlso(DT, Region, TheFinding.Match.SeeAlso, HasKeptRegion, AddressWidth);
     if (!HasKeptRegion) {
         for (const auto &I : TheFinding.Instructions)
             printDiffLine(DT, FindingLineKind::Removed, false, AddressWidth, I.Address, 0, I.Inst);
@@ -383,7 +420,7 @@ static Expected<StatsReport> lintRegion(const RuleManager &Manager, Disassembler
 
     StatsReport SR(Manager);
     Expected<uint64_t> FindingCount = Region->runRules(Manager, [&](const Finding &F) {
-        printFinding(DT, Name, FS, F);
+        printFinding(DT, *Region, Name, FS, F);
         SR.addRuleHit(F.MatchedRule);
     });
     if (auto E = FindingCount.takeError())

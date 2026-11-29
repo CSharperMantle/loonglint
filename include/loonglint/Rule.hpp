@@ -29,6 +29,9 @@ class Rule {
 
     struct Match {
         llvm::SmallVector<llvm::MCInst, 0> Replacement;
+        // Addresses of "interesting" instructions to report alongside |Replacement|. Must be sorted
+        // ascending, and must not intersect with |Replacement|.
+        llvm::SmallVector<uint64_t, 0> SeeAlso;
     };
 
     virtual ~Rule();
