@@ -27,13 +27,17 @@
 #include "llvm/Support/Format.h"
 #include "llvm/Support/InitLLVM.h"
 #include "llvm/Support/MemoryBuffer.h"
+#include "llvm/Support/Parallel.h"
 #include "llvm/Support/TargetSelect.h"
+#include "llvm/Support/Threading.h"
 #include "llvm/Support/WithColor.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include <cassert>
 #include <cstdint>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -89,12 +93,18 @@ cl::opt<bool> NoFunctionLabels(
     "no-function-labels",
     cl::desc("Disable 'function+offset' locator in printout and fall back to 'section:address'"),
     cl::cat(LoongLintCategory));
+cl::opt<unsigned> Threads("threads",
+                          cl::desc("Number of threads to use (0 = hardware concurrency)"),
+                          cl::init(0), cl::cat(LoongLintCategory));
+cl::alias ThreadsAlias("T", cl::desc("Alias for --threads"), cl::aliasopt(Threads), cl::NotHidden);
 
 } // namespace opts
 
 } // namespace loonglint
 
 using namespace loonglint;
+
+static std::mutex OutputMutex;
 
 class StatsReport {
   public:
@@ -200,27 +210,35 @@ static bool validateOptions() {
     return true;
 }
 
-static Expected<Decoder> makeDecoder(const TargetDescription &TD) {
-    return Decoder::create(TD, WithColor(outs(), raw_ostream::SAVEDCOLOR).colorsEnabled());
+static bool detectColors(raw_ostream &OS) {
+    return WithColor::defaultAutoDetectFunction()(OS);
 }
 
-static Expected<StatsReport> lintRegion(const RuleManager &Manager, const TargetDescription &TD,
-                                        const Decoder &Dec, StringRef Name, ArrayRef<uint8_t> Bytes,
-                                        uint64_t Address, const FunctionSymbols *FS = nullptr) {
+static Expected<StatsReport> renderRegion(const RuleManager &Manager, const TargetDescription &TD,
+                                          const Decoder &Dec, StringRef Name,
+                                          ArrayRef<uint8_t> Bytes, uint64_t Address,
+                                          const FunctionSymbols *FS) {
     Expected<ScannedRegion> Region = ScannedRegion::create(TD, Dec, Bytes, Address);
     if (auto E = Region.takeError())
         return E;
 
     const RegionSummary Summary = Region->summarize();
-    printRegionWarnings(errs(), Name, *Region, Summary);
+    {
+        std::lock_guard<std::mutex> Lock(OutputMutex);
+        printRegionWarnings(errs(), Name, *Region, Summary);
+    }
 
     StatsReport SR(Manager);
     Expected<uint64_t> FindingCount = Region->runRules(Manager, [&](const Finding &F) {
-        printFinding(outs(), TD, Dec, *Region, Name, FS, F);
+        {
+            std::lock_guard<std::mutex> Lock(OutputMutex);
+            printFinding(outs(), TD, Dec, *Region, Name, FS, F);
+        }
         SR.addRuleHit(F.MatchedRule);
     });
-    if (auto E = FindingCount.takeError())
-        return E;
+
+    if (!FindingCount)
+        return FindingCount.takeError();
 
     SR.add(Summary, *FindingCount);
     return SR;
@@ -249,14 +267,22 @@ static Expected<StatsReport> lintRaw(MemoryBufferRef Buffer, const RuleFilter &F
     if (auto E = TD.takeError())
         return E;
 
-    Expected<Decoder> Dec = makeDecoder(*TD);
+    const bool OutUseColor = detectColors(outs());
+    Expected<Decoder> Dec = Decoder::create(*TD, OutUseColor);
     if (auto E = Dec.takeError())
         return E;
 
     RuleManager Manager(*TD, Filter);
-    return lintRegion(Manager, *TD, *Dec, "<raw>", arrayRefFromStringRef(Buffer.getBuffer()),
-                      opts::BaseAddress);
+    return renderRegion(Manager, *TD, *Dec, "<raw>", arrayRefFromStringRef(Buffer.getBuffer()),
+                        opts::BaseAddress, nullptr);
 }
+
+struct SectionJob {
+    StringRef Name;
+    ArrayRef<uint8_t> Bytes;
+    uint64_t Address;
+    std::optional<Expected<StatsReport>> Result;
+};
 
 static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &Filter) {
     Expected<std::unique_ptr<object::ObjectFile>> Object =
@@ -291,10 +317,8 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
     if (auto E = TD.takeError())
         return E;
 
-    Expected<Decoder> Dec = makeDecoder(*TD);
-    if (auto E = Dec.takeError())
-        return E;
-    Dec->setABIVersion(TheELF->getEIdentABIVersion());
+    const bool OutUseColor = detectColors(outs());
+    const uint8_t ABIVersion = TheELF->getEIdentABIVersion();
 
     RuleManager Manager(*TD, Filter);
 
@@ -309,6 +333,39 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
     const FunctionSymbols FS = FunctionSymbols::create(*TheELF, TextRanges);
 
     StatsReport SR(Manager);
+
+    const auto runJobs = // NOLINT(readability-identifier-naming)
+        [&](MutableArrayRef<SectionJob> Jobs) {
+            parallelForEach(Jobs, [&](SectionJob &Job) {
+                static thread_local std::optional<Decoder> Dec;
+                if (!Dec) {
+                    Expected<Decoder> Created = Decoder::create(*TD, OutUseColor);
+                    if (!Created) {
+                        Job.Result.emplace(Created.takeError());
+                        return;
+                    }
+                    // HACK: Theoretically we should set attribute first then emplace, but since
+                    // lambda invocations are serial within one thread, it should be fine.
+                    Dec.emplace(std::move(*Created));
+                    Dec->setABIVersion(ABIVersion);
+                }
+                Expected<StatsReport> RegionSR =
+                    renderRegion(Manager, *TD, *Dec, Job.Name, Job.Bytes, Job.Address, &FS);
+                Job.Result.emplace(std::move(RegionSR));
+            });
+
+            Error E = Error::success();
+            for (SectionJob &Job : Jobs) {
+                assert(Job.Result && "Unfinished job");
+                if (*Job.Result)
+                    SR.add(Job.Result->get());
+                else
+                    E = joinErrors(std::move(E), Job.Result->takeError());
+            }
+            return E;
+        };
+
+    SmallVector<SectionJob> Jobs;
     bool HasCode = false;
     for (const auto &Section : Object->get()->sections()) {
         if (!Section.isText() || Section.getSize() == 0)
@@ -324,13 +381,10 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
             continue;
 
         HasCode = true;
-        Expected<StatsReport> RegionSR = lintRegion(
-            Manager, *TD, *Dec, *Name, arrayRefFromStringRef(*Contents), Section.getAddress(), &FS);
-        if (auto E = RegionSR.takeError())
-            return E;
-
-        SR.add(*RegionSR);
+        Jobs.emplace_back(*Name, arrayRefFromStringRef(*Contents), Section.getAddress());
     }
+    if (Error E = runJobs(Jobs))
+        return std::move(E);
 
     if (!HasCode)
         return createStringError("no non-empty executable sections in '%s'",
@@ -416,6 +470,7 @@ int main(int argc, char **argv) {
         return 2;
     if (!validateOptions())
         return 2;
+    parallel::strategy = hardware_concurrency(opts::Threads);
 
     Expected<RuleFilter> TheRuleFilter = buildRuleFilter();
     if (auto E = TheRuleFilter.takeError()) {
