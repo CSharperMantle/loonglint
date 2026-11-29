@@ -22,6 +22,7 @@
 #include "loonglint/Rules/LoongArch/NopRule.hpp"
 #include "loonglint/Rules/LoongArch/NotOrRule.hpp"
 #include "loonglint/Rules/LoongArch/OrNotRule.hpp"
+#include "loonglint/Rules/LoongArch/RegToImmFieldRule.hpp"
 #include "loonglint/Rules/LoongArch/RotateCombineRule.hpp"
 #include "loonglint/Rules/LoongArch/ShiftAddAlslDRule.hpp"
 #include "loonglint/Rules/LoongArch/ShiftChainRule.hpp"
@@ -98,6 +99,7 @@ SmallVector<std::unique_ptr<Rule>, 0> LoongArchSpec::createRules() const {
     Rules.emplace_back(std::make_unique<LoongArch::ZeroCompareBranchRule>());
     Rules.emplace_back(std::make_unique<LoongArch::ForeignZeroingIdiomRule>());
     Rules.emplace_back(std::make_unique<LoongArch::ZeroConsumerRule>());
+    Rules.emplace_back(std::make_unique<LoongArch::RegToImmFieldRule>());
     return Rules;
 }
 

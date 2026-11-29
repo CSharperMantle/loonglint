@@ -924,6 +924,25 @@ LA32/LA64.
 
 * <https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html>
 
+### `RegToImmFieldRule` (`loongarch:integer/reg-to-imm-field`)
+
+```asm
+<immediate-materializing producer>
+```
+
+#### Constraints
+
+LA32/LA64.
+
+* Only `DJK`-format (in [loongson-community/loongarch-opcodes notation](https://github.com/loongson-community/loongarch-opcodes/blob/e269905901feb91e13444c0ce4b52f6ea06e9969/README.md#instruction-format-notation-used-in-this-repo)) instructions are considered, where `K` is replaceable with an immediate of a corresponding instruction.
+* Commutation is considered for applicable instructions.
+* A full-width constant 0 is left to `ZeroConsumerRule` to report.
+
+#### Evidence
+
+* <https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html>
+* <https://github.com/loongson-community/loongarch-opcodes/blob/e269905901feb91e13444c0ce4b52f6ea06e9969/README.md#instruction-format-notation-used-in-this-repo>
+
 ## RISC-V rules
 
 ### `NopRule` (`riscv:integer/nop`)

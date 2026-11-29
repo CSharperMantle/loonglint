@@ -84,6 +84,7 @@ set(LOONGLINT_LOONGARCH_SOURCES
   src/Rules/LoongArch/NopRule.cpp
   src/Rules/LoongArch/NotOrRule.cpp
   src/Rules/LoongArch/OrNotRule.cpp
+  src/Rules/LoongArch/RegToImmFieldRule.cpp
   src/Rules/LoongArch/RotateCombineRule.cpp
   src/Rules/LoongArch/ShiftAddAlslDRule.cpp
   src/Rules/LoongArch/ShiftChainRule.cpp
