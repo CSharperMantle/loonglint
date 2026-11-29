@@ -56,6 +56,7 @@ set(LOONGLINT_ENGINE_SOURCES
   src/ImmEngine/ImmEngine.cpp
   src/ImmEngine/ImmSema.cpp
   src/InstDiff.cpp
+  src/Printing.cpp
   src/Rule.cpp
   src/RuleFilter.cpp
   src/RuleManager.cpp
