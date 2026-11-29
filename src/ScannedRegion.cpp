@@ -113,6 +113,18 @@ void ScannedRegion::forEachGap(GapHandler HandleGap) const {
         EmitGap(*GapBegin, GapEnd);
 }
 
+std::optional<DecodedInstruction> ScannedRegion::decodeAt(uint64_t InstAddress) const {
+    if (InstAddress < Address)
+        return std::nullopt;
+    const uint64_t Offset = InstAddress - Address;
+    if (Offset >= Bytes.size() || Offset % DT.getCellSize() != 0)
+        return std::nullopt;
+    const unsigned CellIndex = static_cast<unsigned>(Offset / DT.getCellSize());
+    if (!Starts.test(CellIndex))
+        return std::nullopt;
+    return decodeAtOffset(Offset);
+}
+
 Expected<uint64_t> ScannedRegion::runRules(const RuleManager &Manager,
                                            FindingHandler HandleFinding) const {
     const unsigned MaxInstCount = Manager.getMaxInstCount();

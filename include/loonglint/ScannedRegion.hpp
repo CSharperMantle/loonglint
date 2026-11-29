@@ -38,6 +38,7 @@ class ScannedRegion {
 
     RegionSummary summarize() const;
     void forEachGap(GapHandler HandleGap) const;
+    std::optional<DecodedInstruction> decodeAt(uint64_t Address) const;
 
   private:
     friend class ImmEngine;
