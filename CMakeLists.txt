@@ -142,6 +142,7 @@ set(LOONGLINT_RISCV_SOURCES
 set(LOONGLINT_ARCH_SOURCES)
 set(LLVM_LINK_COMPONENTS
   BinaryFormat
+  Demangle
   MC
   MCDisassembler
   Object

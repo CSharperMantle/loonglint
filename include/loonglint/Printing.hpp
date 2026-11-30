@@ -18,7 +18,7 @@ enum class FindingLineKind { Kept, Removed, Added, SeeAlso };
 
 void printFinding(llvm::raw_ostream &Out, const TargetDescription &TD, const Decoder &Dec,
                   const ScannedRegion &Region, llvm::StringRef RegionName,
-                  const FunctionSymbols *FS, const Finding &TheFinding);
+                  const FunctionSymbols *FS, bool Demangle, const Finding &TheFinding);
 void printRegionWarnings(llvm::raw_ostream &Err, llvm::StringRef RegionName,
                          const ScannedRegion &Region, const RegionSummary &Summary);
 void printVersion(llvm::raw_ostream &Output);

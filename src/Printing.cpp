@@ -15,6 +15,7 @@
 #include "llvm/ADT/SmallVectorExtras.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Config/llvm-config.h"
+#include "llvm/Demangle/Demangle.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/WithColor.h"
@@ -124,7 +125,7 @@ static void printSeeAlso(raw_ostream &Out, const Decoder &Dec, const ScannedRegi
 
 void printFinding(raw_ostream &Out, const TargetDescription &TD, const Decoder &Dec,
                   const ScannedRegion &Region, StringRef RegionName, const FunctionSymbols *FS,
-                  const Finding &TheFinding) {
+                  bool Demangle, const Finding &TheFinding) {
     const uint64_t Address = TheFinding.Instructions.front().Address;
 
     const auto *const Entry = (!opts::NoFunctionLabels && FS) ? FS->find(Address) : nullptr;
@@ -140,7 +141,10 @@ void printFinding(raw_ostream &Out, const TargetDescription &TD, const Decoder &
     } else if (Entry) {
         // Symbol-offset format.
         const uint64_t Offset = Address - Entry->Address;
-        WithColor(Out, HighlightColor::String) << Entry->Name;
+        if (Demangle)
+            WithColor(Out, HighlightColor::String) << demangle(Entry->Name);
+        else
+            WithColor(Out, HighlightColor::String) << Entry->Name;
         // "+offset" as a whole is considered an address.
         WithColor(Out, HighlightColor::Address) << '+' << format_hex(Offset, 0);
     } else {

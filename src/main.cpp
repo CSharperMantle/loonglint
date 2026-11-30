@@ -89,6 +89,7 @@ cl::list<std::string>
                cl::desc("Read one filter ERE per line from this file (repeatable); blank "
                         "lines and '#' comments are ignored"),
                cl::value_desc("file"), cl::cat(LoongLintCategory));
+cl::opt<bool> Demangle("demangle", cl::desc("Demangle symbol names"), cl::cat(LoongLintCategory));
 cl::opt<bool> NoFunctionLabels(
     "no-function-labels",
     cl::desc("Disable 'function+offset' locator in printout and fall back to 'section:address'"),
@@ -232,7 +233,7 @@ static Expected<StatsReport> renderRegion(const RuleManager &Manager, const Targ
     Expected<uint64_t> FindingCount = Region->runRules(Manager, [&](const Finding &F) {
         {
             std::lock_guard<std::mutex> Lock(OutputMutex);
-            printFinding(outs(), TD, Dec, *Region, Name, FS, F);
+            printFinding(outs(), TD, Dec, *Region, Name, FS, opts::Demangle, F);
         }
         SR.addRuleHit(F.MatchedRule);
     });
