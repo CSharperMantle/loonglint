@@ -135,7 +135,7 @@ Expected<uint64_t> ScannedRegion::runRules(const RuleManager &Manager,
         return 0;
 
     const TargetContext TC = TD.getContext();
-    const unsigned MaxCellsPerInst = TC.MAI.getMaxInstLength(&TC.MSTI) / TD.getCellSize();
+    const unsigned MaxCellsPerInst = TC.MAI.getMaxInstLength() / TD.getCellSize();
     const ImmEngine IE(*this, TD.getImmSema(), Manager.getMaxInstCount() * MaxCellsPerInst);
 
     SmallVector<Instruction> Window;
