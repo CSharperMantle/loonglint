@@ -332,41 +332,8 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
         });
     const FunctionSymbols FS = FunctionSymbols::create(*TheELF, TextRanges);
 
-    StatsReport SR(Manager);
-
-    const auto runJobs = // NOLINT(readability-identifier-naming)
-        [&](MutableArrayRef<SectionJob> Jobs) {
-            parallelForEach(Jobs, [&](SectionJob &Job) {
-                static thread_local std::optional<Decoder> Dec;
-                if (!Dec) {
-                    Expected<Decoder> Created = Decoder::create(*TD, OutUseColor);
-                    if (!Created) {
-                        Job.Result.emplace(Created.takeError());
-                        return;
-                    }
-                    // HACK: Theoretically we should set attribute first then emplace, but since
-                    // lambda invocations are serial within one thread, it should be fine.
-                    Dec.emplace(std::move(*Created));
-                    Dec->setABIVersion(ABIVersion);
-                }
-                Expected<StatsReport> RegionSR =
-                    renderRegion(Manager, *TD, *Dec, Job.Name, Job.Bytes, Job.Address, &FS);
-                Job.Result.emplace(std::move(RegionSR));
-            });
-
-            Error E = Error::success();
-            for (SectionJob &Job : Jobs) {
-                assert(Job.Result && "Unfinished job");
-                if (*Job.Result)
-                    SR.add(Job.Result->get());
-                else
-                    E = joinErrors(std::move(E), Job.Result->takeError());
-            }
-            return E;
-        };
-
-    SmallVector<SectionJob> Jobs;
     bool HasCode = false;
+    SmallVector<SectionJob> Jobs;
     for (const auto &Section : Object->get()->sections()) {
         if (!Section.isText() || Section.getSize() == 0)
             continue;
@@ -383,12 +350,40 @@ static Expected<StatsReport> lintELF(MemoryBufferRef Buffer, const RuleFilter &F
         HasCode = true;
         Jobs.emplace_back(*Name, arrayRefFromStringRef(*Contents), Section.getAddress());
     }
-    if (Error E = runJobs(Jobs))
-        return std::move(E);
-
     if (!HasCode)
         return createStringError("no non-empty executable sections in '%s'",
                                  opts::InputFile.c_str());
+
+    parallelForEach(Jobs, [&](SectionJob &Job) {
+        static thread_local std::optional<Decoder> Dec;
+        if (!Dec) {
+            Expected<Decoder> Created = Decoder::create(*TD, OutUseColor);
+            if (!Created) {
+                Job.Result.emplace(Created.takeError());
+                return;
+            }
+            // HACK: Theoretically we should set attribute first then emplace, but since lambda
+            // invocations are serial within one thread, it should be fine.
+            Dec.emplace(std::move(*Created));
+            Dec->setABIVersion(ABIVersion);
+        }
+        Expected<StatsReport> RegionSR =
+            renderRegion(Manager, *TD, *Dec, Job.Name, Job.Bytes, Job.Address, &FS);
+        Job.Result.emplace(std::move(RegionSR));
+    });
+
+    StatsReport SR(Manager);
+    Error E = Error::success();
+    for (SectionJob &Job : Jobs) {
+        assert(Job.Result && "Unfinished job");
+        if (*Job.Result)
+            SR.add(Job.Result->get());
+        else
+            E = joinErrors(std::move(E), Job.Result->takeError());
+    }
+    if (E)
+        return E;
+
     return SR;
 }
 
