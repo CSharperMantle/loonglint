@@ -15,8 +15,6 @@ FORCED = {
     "loongarch:control/degenerate-branch": "branch relaxation",
     "loongarch:control/branch-to-next": "branch relaxation",
 }
-# NOP-shaped rules whose findings may be ma_liPatchable low-12-bit slots.
-NOP_RULES = {"loongarch:integer/nop", "loongarch:integer/nop-la32", "loongarch:integer/nop-la64"}
 TIERS = ["Ion", "Baseline", "Trampoline", "Interpreter", "Other"]
 
 RE_FINDING_OFF = re.compile(r"^(.+?):(?P<label>.+)(?P<off>\+0x[0-9a-f]+): .+ \[(?P<rule>[^\]]+)\]$")
@@ -51,6 +49,41 @@ def is_wasm_slow_call_marker(mnemonic: str | None, operands: str | None) -> bool
         return False
     parts = [p.strip() for p in (operands or "").split(",")]
     return len(parts) == 3 and parts[0] == "$ra" == parts[1] and parts[2] == "0"
+
+
+def is_patchable_li_high(mnemonic: str | None, operands: str | None) -> bool:
+    """True if the instruction is the `lu12i.w rd, 0` high half of a
+    ma_liPatchable.
+
+    ma_li itself never emits a bare literal-zero lu12i.w (zero lowers to the
+    canonical `move rd, $zero`, and any |imm| >= 4096 has a nonzero si20), so
+    this shape is exact, not a heuristic. Pessimistic by design: without
+    cross-item pairing we cannot verify the adjacent ori half, so every
+    matching zeroing report is suppressed."""
+    if mnemonic != "lu12i.w":
+        return False
+    parts = [p.strip() for p in (operands or "").split(",")]
+    return len(parts) == 2 and parts[1] == "0"
+
+
+def is_patchable_li_low(mnemonic: str | None, operands: str | None) -> bool:
+    """True if the instruction is the `ori rd, rd, imm` low half of a
+    patchable li (any imm, including 0). A zero-consumer report on an
+    in-place `ori rd, rd, imm` after a proven-zero rd arises from
+    ma_liPatchable in practice; the suggested rewrite (`ori rd, $zero,
+    imm`) is the same length, so suppressing genuine ones loses no
+    real actionable value while the pairing state is unavailable."""
+    if mnemonic != "ori":
+        return False
+    parts = [p.strip() for p in (operands or "").split(",")]
+    return len(parts) == 3 and parts[0] == parts[1]
+
+
+SUBTRACT_IF_SHAPE = {
+    "loongarch:integer/nop": (is_li_slot, is_wasm_slow_call_marker),
+    "loongarch:integer/foreign-zeroing-idiom": (is_patchable_li_high,),
+    "loongarch:integer/zero-consumer": (is_patchable_li_low,),
+}
 
 
 # Tier prefixes as they appear in the section name. jitdump2elf.py keeps ':'
@@ -106,10 +139,7 @@ def main(
             if pending and (m := RE_REMOVED.match(line)):
                 rule, tier = pending
                 pending = None
-                if rule in NOP_RULES and (
-                    is_li_slot(m.group(1), m.group(2))
-                    or is_wasm_slow_call_marker(m.group(1), m.group(2))
-                ):
+                if any(fn(m.group(1), m.group(2)) for fn in SUBTRACT_IF_SHAPE.get(rule, ())):
                     li_slots[rule][tier] += 1
 
     print("== Rule x Tier ==")
