@@ -30,8 +30,9 @@ jobs:
           sudo apt-get install -y build-essential clang ninja-build lld mold
       - name: Record LLVM revision
         run: |
-          rev="$(git -C llvm-project rev-parse --short HEAD)"
-          printf 'llvm-project@%s' "$rev" >>"$GITHUB_STEP_SUMMARY"
+          rev_abbrev="$(git -C llvm-project rev-parse --short=12 HEAD)"
+          rev="$(git -C llvm-project rev-parse --verify HEAD)"
+          printf '[llvm-project@%s](https://github.com/llvm/llvm-project/commit/%s)' "$rev_abbrev" "$rev" >>"$GITHUB_STEP_SUMMARY"
       - name: Configure
         run: |
           cmake -S llvm-project/llvm -B llvm-project/build -G Ninja \
