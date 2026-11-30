@@ -3,6 +3,9 @@ name: LLVM main compat check
 on:
   schedule:
     - cron: '21 07 * * *'
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
