@@ -6,9 +6,9 @@
 #include "loonglint/ScannedRegion.hpp"
 #include "loonglint/TargetDescription.hpp"
 
-#include <algorithm>
+#include "llvm/ADT/STLExtras.h"
+
 #include <cassert>
-#include <optional>
 
 using namespace llvm;
 
@@ -59,6 +59,13 @@ void ImmEngine::State::transition(const MCInst &Inst) {
     SmallVector<MCRegister, 4> Written;
     IS.getWrittenRegisters(Inst, Written);
 
+    SmallVector<unsigned, 0> ReadProvs;
+    for (const auto &[R, I] : FrontierProvenance) {
+        if (IS.readsRegister(Inst, R) && !is_contained(ReadProvs, I)) {
+            ReadProvs.emplace_back(I);
+        }
+    }
+
     SmallVector<std::pair<MCRegister, KnownBits>, 4> Updates;
     Updates.reserve(Written.size());
     for (const auto Rd : Written) {
@@ -73,11 +80,7 @@ void ImmEngine::State::transition(const MCInst &Inst) {
             FrontierProvenance.erase(Rd);
         } else {
             FrontierRow[Rd] = std::move(V);
-            std::optional<unsigned> Prev;
-            if (IS.readsRegister(Inst, Rd))
-                if (const auto It = FrontierProvenance.find(Rd); It != FrontierProvenance.end())
-                    Prev = It->second;
-            Defs.emplace_back(Frontier, Prev);
+            Defs.emplace_back(Frontier, ReadProvs);
             FrontierProvenance.insert_or_assign(Rd, Defs.size() - 1);
         }
     }
@@ -102,9 +105,17 @@ void ImmEngine::State::provenanceAt(MCRegister Reg, unsigned Cell, uint64_t Base
     const auto &Provs = Provenances[Cell % (Depth + 1)];
     const auto It = Provs.find(Reg);
     assert(It != Provs.end() && "Known value without provenance");
-    for (std::optional<unsigned> Id = It->second; Id.has_value(); Id = Defs[*Id].Prev)
-        Out.emplace_back(BaseAddress + static_cast<uint64_t>(Defs[*Id].Cell) * CellSize);
-    std::reverse(Out.begin(), Out.end());
+
+    // BFS the Def DAG.
+    SmallVector<unsigned> Worklist;
+    Worklist.emplace_back(It->second);
+    while (!Worklist.empty()) {
+        const unsigned I = Worklist.pop_back_val();
+        Out.emplace_back(BaseAddress + static_cast<uint64_t>(Defs[I].Cell) * CellSize);
+        for (const unsigned P : Defs[I].Prevs) {
+            Worklist.emplace_back(P);
+        }
+    }
 }
 
 // ImmEngine

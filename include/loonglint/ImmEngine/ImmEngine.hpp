@@ -10,7 +10,6 @@
 #include "llvm/Support/KnownBits.h"
 
 #include <cstdint>
-#include <optional>
 
 namespace loonglint {
 
@@ -38,6 +37,7 @@ class ImmEngine {
     // Query the known bits of |Reg| before executing the instruction at |Address|.
     llvm::KnownBits query(llvm::MCRegister Reg, uint64_t Address) const;
     // Query the provenance of known bits of |Reg| before executing the instruction at |Address|.
+    // |Out| is *unsorted*!
     void queryProvenance(llvm::MCRegister Reg, uint64_t Address,
                          llvm::SmallVectorImpl<uint64_t> &Out) const;
 
@@ -56,13 +56,17 @@ class ImmEngine {
         // Transition the state at |Frontier|, according to |Inst|.
         void transition(const llvm::MCInst &Inst);
         llvm::KnownBits valueAt(llvm::MCRegister Reg, unsigned Cell) const;
+        // |Out| is *unsorted*!
         void provenanceAt(llvm::MCRegister Reg, unsigned Cell, uint64_t Base, unsigned CellSize,
                           llvm::SmallVectorImpl<uint64_t> &Out) const;
 
       private:
+        // Node for a definition DAG.
         struct Def {
+            // The cell where I am positioned.
             unsigned Cell;
-            std::optional<unsigned> Prev;
+            // My parents.
+            llvm::SmallVector<unsigned, 0> Prevs;
         };
 
         const ImmSema &IS;
