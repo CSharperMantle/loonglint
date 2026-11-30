@@ -6,7 +6,11 @@
 
 LoongLint (also stylized as "loonglint" and "LOONGLINT" in the source code) checks [LoongArch](https://docs.kernel.org/arch/loongarch/introduction.html) and [RISC-V](https://docs.riscv.org/reference/isa/unpriv/unpriv-index.html) binaries for common optimizable peephole patterns. Thanks to LLVM's analysis facilities, it can be generalized to any architectures LLVM supports.
 
-## Design
+<p align="center">
+  <img src="assets/img/screenshot-loonglint.webp" alt="A screenshot of LoongLint linting itself">
+</p>
+
+## Overview
 
 This is a peephole linter for LoongArch{32S,64} and RV{32,64} ELF and raw binaries. It scans the input binary, linearly, for pre-defined patterns that are often optimizable. For example, the following two-instruction sequences can be fused into one:
 
