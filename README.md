@@ -49,9 +49,11 @@ The following is a list of optimization opportunities found with the help of Loo
 
 ### From source
 
+LoongLint is designed to build [as an external project](https://llvm.org/docs/CMake.html#:~:text=LLVM_EXTERNAL_PROJECTS) for LLVM.
+
 Get a modern C++ toolchain that supports C++20. If your compiler can build modern LLVM, it's likely usable here as well.
 
-Set the variable `LLVM_PROJECT` to a source clone of <https://github.com/llvm/llvm-project/>. At the time of writing, the developing LLVM version is 24.0.0. LoongLint should also compile with not-too-older trees, like LLVM 23 and 22.
+Set the variable `LLVM_PROJECT` to a source clone of <https://github.com/llvm/llvm-project/>. Then configure and build as usual:
 
 ```sh
 cd loonglint
@@ -65,6 +67,12 @@ cmake \
 	-DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 ninja -C build
 ```
+
+A sufficiently bleeding-edge version is needed. There's a GitHub Actions workflow running once per day to check LoongLint's compilation compatibility with [llvm/llvm-project's main branch](https://github.com/llvm/llvm-project/tree/main). Each job denotes the LLVM commit being checked in its "build summary" section.
+
+[![LLVM main compat check](https://github.com/CSharperMantle/loonglint/actions/workflows/llvm-compat.yml/badge.svg)](https://github.com/CSharperMantle/loonglint/actions/workflows/llvm-compat.yml)
+
+At the time of writing, the developing LLVM version is 24.0.0.
 
 ## License
 
