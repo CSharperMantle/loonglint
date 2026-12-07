@@ -66,6 +66,7 @@ std::optional<Rule::Match> ZeroConsumerRule::match(ArrayRef<Instruction> Instruc
         return std::nullopt;
 
     const MCInstrDesc &MID = Ctx.MII.get(S.getOpcode());
+    const unsigned HwMode = Ctx.MSTI.getHwMode(MCSubtargetInfo::HwMode_RegInfo);
 
     MCInst Swapped = S;
     bool Changed = false;
@@ -84,7 +85,8 @@ std::optional<Rule::Match> ZeroConsumerRule::match(ArrayRef<Instruction> Instruc
             continue;
         assert(MOI.RegClass >= 0);
         // ...and its slot can house the zero register...
-        if (!Ctx.MRI.getRegClass(MOI.RegClass).contains(RISCV::X0))
+        const int16_t RegClassID = Ctx.MII.getOpRegClassID(MOI, HwMode);
+        if (RegClassID < 0 || !Ctx.MRI.getRegClass(RegClassID).contains(RISCV::X0))
             continue;
         // ...then plug it in.
         Op.setReg(RISCV::X0);
