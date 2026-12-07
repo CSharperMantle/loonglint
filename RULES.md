@@ -943,6 +943,81 @@ LA32/LA64.
 * <https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html>
 * <https://github.com/loongson-community/loongarch-opcodes/blob/e269905901feb91e13444c0ce4b52f6ea06e9969/README.md#instruction-format-notation-used-in-this-repo>
 
+### `ForeignMovingIdiomRule` (`loongarch:integer/foreign-moving-idiom`)
+
+```asm
+ori Rd, Rj, 0
+# or
+xori Rd, Rj, 0
+# or
+add.d Rd, Rj, $zero
+# or
+sub.d Rd, Rj, $zero
+# or
+add.w Rd, Rj, $zero         # LA32
+# or
+sub.w Rd, Rj, $zero         # LA32
+# or
+addi.d Rd, Rj, 0
+# or
+addi.w Rd, Rj, 0            # LA32
+# or
+sll.d Rd, Rj, $zero
+# or
+srl.d Rd, Rj, $zero
+# or
+sra.d Rd, Rj, $zero
+# or
+rotr.d Rd, Rj, $zero
+# or
+sll.w Rd, Rj, $zero         # LA32
+# or
+srl.w Rd, Rj, $zero         # LA32
+# or
+sra.w Rd, Rj, $zero         # LA32
+# or
+rotr.w Rd, Rj, $zero        # LA32
+# or
+slli.d Rd, Rj, 0
+# or
+srli.d Rd, Rj, 0
+# or
+srai.d Rd, Rj, 0
+# or
+rotri.d Rd, Rj, 0
+# or
+slli.w Rd, Rj, 0            # LA32
+# or
+srli.w Rd, Rj, 0            # LA32
+# or
+srai.w Rd, Rj, 0            # LA32
+# or
+rotri.w Rd, Rj, 0           # LA32
+# or
+bstrins.d Rd, Rj, 63, 0
+# or
+bstrpick.d Rd, Rj, 63, 0
+# or
+bstrins.w Rd, Rj, 31, 0     # LA32
+# or
+bstrpick.w Rd, Rj, 31, 0    # LA32
+# or
+bytepick.d Rd, Rj, Rk, 0
+# or
+bytepick.w Rd, Rj, Rk, 0    # LA32
+# ->
+move Rd, Rj
+```
+
+#### Constraints
+
+LA32/LA64; the `.W` forms are LA32-only.
+
+#### Evidence
+
+* <https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html>
+* <https://github.com/loongson/la-asm-manual>
+
 ## RISC-V rules
 
 ### `NopRule` (`riscv:integer/nop`)

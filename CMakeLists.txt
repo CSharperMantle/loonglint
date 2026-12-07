@@ -76,6 +76,7 @@ set(LOONGLINT_LOONGARCH_SOURCES
   src/Rules/LoongArch/BranchToNextRule.cpp
   src/Rules/LoongArch/ByteReverseRule.cpp
   src/Rules/LoongArch/DegenerateBranchRule.cpp
+  src/Rules/LoongArch/ForeignMovingIdiomRule.cpp
   src/Rules/LoongArch/ForeignZeroingIdiomRule.cpp
   src/Rules/LoongArch/IndexedLoadRule.cpp
   src/Rules/LoongArch/LoadSignExtendRule.cpp

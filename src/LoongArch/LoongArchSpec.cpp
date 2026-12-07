@@ -12,6 +12,7 @@
 #include "loonglint/Rules/LoongArch/BranchToNextRule.hpp"
 #include "loonglint/Rules/LoongArch/ByteReverseRule.hpp"
 #include "loonglint/Rules/LoongArch/DegenerateBranchRule.hpp"
+#include "loonglint/Rules/LoongArch/ForeignMovingIdiomRule.hpp"
 #include "loonglint/Rules/LoongArch/ForeignZeroingIdiomRule.hpp"
 #include "loonglint/Rules/LoongArch/IndexedLoadRule.hpp"
 #include "loonglint/Rules/LoongArch/LoadSignExtendRule.hpp"
@@ -100,6 +101,7 @@ SmallVector<std::unique_ptr<Rule>, 0> LoongArchSpec::createRules() const {
     Rules.emplace_back(std::make_unique<LoongArch::ForeignZeroingIdiomRule>());
     Rules.emplace_back(std::make_unique<LoongArch::ZeroConsumerRule>());
     Rules.emplace_back(std::make_unique<LoongArch::RegToImmFieldRule>());
+    Rules.emplace_back(std::make_unique<LoongArch::ForeignMovingIdiomRule>(*this));
     return Rules;
 }
 
